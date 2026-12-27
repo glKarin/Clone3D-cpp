@@ -47,12 +47,6 @@ bool g_pendingTap = false;
 int g_tapX = 0;
 int g_tapY = 0;
 
-// Virtual stick IDs outside SceCtrlButtonMask range.
-constexpr unsigned kLStickLeft = SDLK_a;
-constexpr unsigned kLStickRight = SDLK_d;
-constexpr unsigned kLStickUp = SDLK_w;
-constexpr unsigned kLStickDown = SDLK_s;
-
 struct Binding {
     unsigned source;
     Action action;
@@ -60,22 +54,33 @@ struct Binding {
 
 // Right stick is handled purely as continuous analog head look (rightStickX / rightStickY).
 const Binding kPad[] = {
-    {SDLK_a, Action::Left},
-    {SDLK_d, Action::Right},
-    {SDLK_w, Action::Up},
-    {SDLK_s, Action::Down},
-    {kLStickLeft, Action::StrafeLeft},
-    {kLStickRight, Action::StrafeRight},
-    {kLStickUp, Action::Up},
-    {kLStickDown, Action::Down},
+    {SDLK_LEFT, Action::Left}, {SDLK_KP_4, Action::Left},
+    {SDLK_RIGHT, Action::Right}, {SDLK_KP_6, Action::Right},
+    {SDLK_w, Action::Up}, {SDLK_KP_8, Action::Up},
+    {SDLK_s, Action::Down}, {SDLK_KP_2, Action::Down},
+    {SDLK_a, Action::StrafeLeft}, {SDLK_KP_1, Action::StrafeLeft},
+    {SDLK_d, Action::StrafeRight}, {SDLK_KP_3, Action::StrafeRight},
+    {SDLK_UP, Action::Up},
+    {SDLK_DOWN, Action::Down},
     {SDLK_RETURN, Action::Fire},
     {SDLK_KP_ENTER, Action::Fire},
     {SDLK_KP_5, Action::Fire},
-    {SDLK_q, Action::CycleWeapon},
-    {SDLK_LEFT, Action::AltLeft},
-    {SDLK_RIGHT, Action::AltRight},
-    {SDLK_PAUSE, Action::Pause},
+    {SDLK_q, Action::CycleWeapon}, {SDLK_KP_0, Action::CycleWeapon},
+    {SDLK_z, Action::AltLeft}, {SDLK_KP_7, Action::AltLeft},
+    {SDLK_c, Action::AltRight}, {SDLK_KP_9, Action::AltRight},
+    {SDLK_PAUSE, Action::Pause}, {SDLK_ESCAPE, Action::Pause},
     {SDLK_BACKSPACE, Action::Back},
+};
+
+const Binding mPad[] = {
+    {SDL_BUTTON_LEFT, Action::Fire},
+    {SDL_BUTTON_RIGHT, Action::Back},
+    {SDL_BUTTON_MIDDLE, Action::Fire},
+};
+
+struct c3dKeyState_t {
+    bool held;
+    Uint64 nextRepeatAt;
 };
 
 bool isDirection(Action a) {
@@ -110,9 +115,8 @@ int translate(Action a, Context ctx) {
         case Action::Up: return kUp;
         case Action::Down: return kDown;
         case Action::Fire: return kFire;
-        case Action::Pause: return kSoftLeft;
         case Action::Back:
-        case Action::AltLeft:
+        case Action::Pause:
         case Action::AltRight: return kSoftRight;
         default: return 0;
     }
@@ -216,9 +220,12 @@ static void Event_HandleMouse(const SDL_Event *e) {
 }
 
 void poll() {
-    static bool held[sizeof(kPad) / sizeof(kPad[0])] = {};
-    static unsigned long long nextRepeatAt = 0;
+    static c3dKeyState_t keyState[sizeof(kPad) / sizeof(kPad[0])] = {};
     R_AppendDebugText("ABCEF xyz\n123456");
+
+    constexpr unsigned long long kFirstRepeatUs = 400000;
+    constexpr unsigned long long kRepeatUs = 150000;
+    const auto now = SDL_GetPerformanceCounter();
 
     // g_rStickX = normalizeStick(pad.rx);
     // g_rStickY = normalizeStick(pad.ry);
@@ -226,6 +233,8 @@ void poll() {
     bool mouseMoved = false;
     Sint32 x = 0;
     Sint32 y = 0;
+    bool repeat;
+    bool down;
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
@@ -236,16 +245,22 @@ void poll() {
                 for (size_t i = 0; i < sizeof(kPad) / sizeof(kPad[0]); ++i) {
                     unsigned src = kPad[i].source;
                     if (src == e.key.keysym.sym) {
-                        bool down = e.key.type == SDL_KEYDOWN;
-                        held[i] = down;
+                        down = e.key.type == SDL_KEYDOWN;
 
-                        if (down && !held[i]) {
-                            press(src, kPad[i].action, false);
-                            if (isDirection(kPad[i].action)) nextRepeatAt = 0;
-                        } else if (!down && held[i]) {
+                        if (down) {
+                            repeat = false;
+                            if (keyState[i].nextRepeatAt == 0) {
+                                keyState[i].nextRepeatAt = now + kFirstRepeatUs;
+                            } else if (now >= keyState[i].nextRepeatAt) {
+                                keyState[i].nextRepeatAt = now + kRepeatUs;
+                                repeat = true;
+                            }
+                            press(src, kPad[i].action, repeat);
+                        } else {
+                            keyState[i].nextRepeatAt = 0;
                             release(src);
                         }
-                        held[i] = down;
+                        keyState[i].held = down;
                         break;
                     }
                 }
@@ -269,26 +284,6 @@ void poll() {
             default:
                 break;
         }
-    }
-
-    constexpr unsigned long long kFirstRepeatUs = 400000;
-    constexpr unsigned long long kRepeatUs = 150000;
-    const auto now = SDL_GetPerformanceCounter();
-
-    int heldDir = -1;
-    for (size_t i = 0; i < sizeof(kPad) / sizeof(kPad[0]); ++i) {
-        if (held[i] && isDirection(kPad[i].action)) {
-            heldDir = static_cast<int>(i);
-            break;
-        }
-    }
-    if (heldDir < 0) {
-        nextRepeatAt = 0;
-    } else if (nextRepeatAt == 0) {
-        nextRepeatAt = now + kFirstRepeatUs;
-    } else if (now >= nextRepeatAt) {
-        nextRepeatAt = now + kRepeatUs;
-        press(kPad[heldDir].source, kPad[heldDir].action, true);
     }
 
     return;
