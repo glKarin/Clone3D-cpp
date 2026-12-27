@@ -16,3 +16,5 @@ resources/unpacked/
 # Reference repos & local toolchains
 refs/
 mingw64/
+
+.idea/
