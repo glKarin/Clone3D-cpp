@@ -30,12 +30,3 @@ void shutdown();
 void present(const c3d::Surface& s);
 
 }  // namespace display
-
-enum c3dDebugTextAlign {
-    ALIGN_LEFT = 0,
-    ALIGN_CENTER = 1,
-    ALIGN_RIGHT = 2,
-};
-void R_AddDebugText(const char* text, int x, int y, int align);
-void R_SetDebugColor(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
-void R_AppendDebugText(const char* text);

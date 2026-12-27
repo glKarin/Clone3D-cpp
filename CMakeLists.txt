@@ -25,6 +25,7 @@ set(Sources
     "src/menu_ui.cpp"
     "src/loc.cpp"
     "third_party/stb/stb_image_impl.cpp"
+    "src_generic/debugtools.cpp"
 )
 
 set(Sources_vita
@@ -57,7 +58,9 @@ set(CxxFlags
 )
 
 set(Includes
+        "."
         "src"
+        "src_generic"
         "third_party/stb"
 )
 
