@@ -50,6 +50,7 @@ int g_tapY = 0;
 struct Binding {
     unsigned source;
     Action action;
+    //MenuAction menuAction;
 };
 
 // Right stick is handled purely as continuous analog head look (rightStickX / rightStickY).

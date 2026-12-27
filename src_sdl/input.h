@@ -26,6 +26,30 @@ enum class Action {
     Count
 };
 
+enum class MenuAction {
+    Left,
+    Right,
+    Up,
+    Down,
+    Ok,
+    LeftSoft,
+    RightSoft,
+    Cancel,
+    Num1,
+    Num2,
+    Num3,
+    Num4,
+    Num5,
+    Num6,
+    Num7,
+    Num8,
+    Num9,
+    Num0,
+    Star,
+    Pound,
+    Count
+};
+
 void init(void (*keyDown)(int), void (*keyUp)(int), Context (*context)());
 void poll();
 void releaseAll();
