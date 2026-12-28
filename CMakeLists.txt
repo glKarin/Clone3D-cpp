@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 2.8.12...3.5 FATAL_ERROR) # 2.6
 
 project(Clone3D-cpp C CXX)
 
+if(ANDROID)
+	set(DIII4A True)
+endif()
+
 set(Sources
     "src/engine.cpp"
     "src/gfx.cpp"
@@ -46,17 +50,6 @@ set(Sources_SDL
         "src_sdl/net_sdl.cpp"
 )
 
-set(CxxFlags
-        #"-std=c++17"
-        #"-O2"
-        "-Wall"
-        "-Wextra"
-        "-fwrapv"
-        "-fno-strict-aliasing"
-        "-Wno-unused-variable"
-        "-Wno-unused-but-set-variable"
-)
-
 set(Includes
         "."
         "src"
@@ -69,11 +62,43 @@ set(LdFlags
         "-Wl,-z,nocopyreloc"
 )
 
+if(MSVC)
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(CxxFlags ${CxxFlags} "/Ob0")
+    endif()
+else()
+    set(CxxFlags
+            #"-std=c++17"
+            #"-O2"
+            "-Wall"
+            "-Wextra"
+            "-fwrapv"
+            "-fno-strict-aliasing"
+            "-Wno-unused-variable"
+            "-Wno-unused-but-set-variable"
+    )
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(CxxFlags ${CxxFlags} "-fno-inline")
+    endif()
+endif()
+
 set(CMAKE_CXX_STANDARD "17")
 
 if(VITA)
     set(Sources ${Sources} ${Sources_vita})
     set(Includes ${Includes} "src_vita")
+elseif(DIII4A)
+	set(ANDROID_STL c++_static)
+	link_directories(.)
+	link_directories(../libs)
+	include_directories(../deplibs/SDL2/include)
+    set(Sources ${Sources} ${Sources_SDL})
+    set(Includes ${Includes} "src_sdl")
+	add_definitions(-D_DIII4A)
+
+    add_definitions(-D_SDL)
+	set(Libs ${Libs} SDL2 android log) # c++_static dl c++abi c++experimental)
+	set(Includes ${Includes} ../deplibs/SDL2/include)
 else()
     set(Sources ${Sources} ${Sources_SDL})
     set(Includes ${Includes} "src_sdl")
@@ -85,14 +110,28 @@ else()
     set(Includes ${Includes} ${SDL2_INCLUDE_DIR})
 endif()
 
+if(ANDROID)
+	add_library(${PROJECT_NAME} SHARED ${Sources})
+else()
 add_executable(${PROJECT_NAME} WIN32 MACOSX_BUNDLE ${Sources})
+endif()
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${Includes})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE ${Libs})
 
-if(NOT MSVC)
 target_compile_options(${PROJECT_NAME} PRIVATE ${CxxFlags})
 
+if(VITA)
 set_target_properties(${PROJECT_NAME} PROPERTIES LINK_FLAGS "${LdFlags}")
+endif()
+
+if(NOT DIII4A)
+ADD_CUSTOM_COMMAND(
+        TARGET ${PROJECT_NAME}
+        POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/clone3d.jar" "$<TARGET_FILE_DIR:${PROJECT_NAME}>/clone3d.jar"
+        COMMENT "Copy Clone 3D jar"
+        VERBATIM
+)
 endif()
