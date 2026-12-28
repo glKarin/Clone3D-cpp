@@ -212,6 +212,10 @@ bool Game::launchLevel(int32_t levelNum, bool keepInventory, bool restartSame) {
     self.keyStrafeRight_ = false;
     self.keyStar_ = false;
     self.keyHash_ = false;
+    //karin: add key of look up/down
+    self.keyLookDown_ = false;
+    self.keyLookUp_ = false;
+    //karin: add key of look up/down
     self.lookX_ = 0;
     self.lookY_ = 0;
     gWorld.uiScreenId = 2;
@@ -246,6 +250,17 @@ void Game::platformTouch(int32_t x, int32_t y, int32_t swipeDy) {
     }
 }
 
+//karin: handle mouse click event
+void Game::platformClick(int32_t x, int32_t y) {
+    if (phase_ == AppPhase::SplashLogo || phase_ == AppPhase::IntroTitle) {
+        platformKey(-5, true);
+        return;
+    }
+    if (gWorld.uiShowMenu && !gWorld.minigameActive) {
+        MenuUI::handleClick(x, y, font_);
+    }
+}
+
 void Game::platformKey(int code, bool down) {
     switch (code) {
         case -1: keyUp_ = down; break;
@@ -259,6 +274,10 @@ void Game::platformKey(int code, bool down) {
         case 35: keyHash_ = down; break;
         case -6: keySoftLeft_ = down; break;
         case -7: keySoftRight_ = down; break;
+        //karin: add key of look up/down
+        case 55: keyLookDown_ = down; break;
+        case 57: keyLookUp_ = down; break;
+        //karin: add key of look up/down
         default: break;
     }
 
@@ -346,6 +365,11 @@ void Game::platformKey(int code, bool down) {
     }
 
     if (code == 48) {
+#if 1 //karin: keep 0 to change weapons
+        if (gWorld.activeDoorTrigger == -1) {
+            CombatWorld::cycleWeapon(1);
+        } else
+#endif
         if (gWorld.activeDoorTrigger != -1) {
             MenuUI::handleBack();
         } else {
@@ -431,6 +455,14 @@ void Game::stepGameplay() {
         if (keyStrafeRight_) {
             LevelMechanics::strafeRight();
         }
+        //karin: add key of look up/down
+        if (keyLookDown_) {
+            LevelMechanics::pitchDown(gWorld.moveSpeedIdx);
+        }
+        if (keyLookUp_) {
+            LevelMechanics::pitchUp(gWorld.moveSpeedIdx);
+        }
+        //karin: add key of look up/down
 
         // Right analog stick controls head look (yaw + pitch) purely
         if (lookX_ != 0) {

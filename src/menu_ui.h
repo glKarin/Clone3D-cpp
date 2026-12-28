@@ -44,6 +44,7 @@ public:
     static void handleConfirm(const BitmapFont& font);    // v.i()
     static void handleTouch(int32_t x, int32_t y, int32_t swipeDy, const BitmapFont& font);
     static void handleDigitKey(int32_t asciiKey);         // cheat/password buffer v.h
+    static void handleClick(int32_t x, int32_t y, const BitmapFont& font); //karin: handle mouse click event
 
     // Level launch callbacks (hooked by engine)
     using StartLevelFn = bool (*)(int32_t levelNum, bool keepInventory, bool restartSame);

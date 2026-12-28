@@ -33,6 +33,23 @@ constexpr int32_t kGridGreen = 0x006600;   // 26112
 constexpr int32_t kFullGreen = 0x00FF00;   // 65280
 constexpr int32_t kSquadBg = 0x005500;     // 21760
 
+//karin: menu component geometry
+template<class T>
+struct c3dRect2_t {
+    T x1, y1, x2, y2;
+
+    bool Contains(T x, T y) const {
+        return x >= x1 && x <= x2 && y >= y1 && y <= y2;
+    }
+    constexpr int HalfY() const {
+        return y1 + (y2 - y1) / 2;
+    }
+};
+using c3di32Rect2_t = c3dRect2_t<int32_t>;
+constexpr c3di32Rect2_t MenuScrollBar{556, 52, 562, 268};
+constexpr c3di32Rect2_t MenuTopArrow{276, 262, 288, 274};
+constexpr c3di32Rect2_t MenuBottomArrow{276, 46, 288, 58};
+
 std::string g_ipEditBuf;
 std::string g_pingStatus;
 std::string g_roomId;
@@ -360,6 +377,7 @@ void MenuUI::resetSaveDefaults() {
     gWorld.levelScores.fill(0);
     gWorld.soundEnabled = true;
     gWorld.musicEnabled = true;
+    gWorld.autoAimDisabled = !gWorld.autoPitchCenter; //karin: disable auto aim if auto pitch center is enabled
     writeSave(false, true);
     syncMenuAudioState();
 }
@@ -385,6 +403,7 @@ void MenuUI::loadSave(bool keepCurrentLevel, bool loadGlobalOpts) {
         gWorld.vibraEnabled = (buf[16] == 1);
         gWorld.controlPreset = static_cast<int8_t>(buf[20]);
         gWorld.autoPitchCenter = (buf[21] == 1);
+        gWorld.autoAimDisabled = !gWorld.autoPitchCenter; //karin: disable auto aim if auto pitch center is enabled
     }
     if (!keepCurrentLevel) {
         gWorld.currentLevel = buf[17];
@@ -1048,6 +1067,53 @@ void MenuUI::handleTouch(int32_t x, int32_t y, int32_t swipeDy, const BitmapFont
     }
 }
 
+//karin: handle mouse click event
+void MenuUI::handleClick(int32_t x, int32_t y, const BitmapFont& font) {
+    if (currentScreenSync_ != gWorld.uiScreenId) {
+        buildScreen(gWorld.uiScreenId, font);
+        currentScreenSync_ = gWorld.uiScreenId;
+    }
+
+    // back
+    if (y >= 284 && x >= kScreenW - 140) {
+        handleBack();
+        return;
+    }
+
+    // helper/about menu
+    if (isTextScreen_) {
+        if (MenuScrollBar.Contains(x, y)) // right scroll bar
+        {
+            if (y < MenuScrollBar.HalfY()) {
+                handleUp(font);
+            } else {
+                handleDown(font);
+            }
+        }
+        return;
+    } else {
+        if (MenuTopArrow.Contains(x, y)) { // top arrow
+            handleDown(font);
+            return;
+        }
+        if (MenuBottomArrow.Contains(x, y)) { // bottom arrow
+            handleUp(font);
+            return;
+        }
+    }
+
+    // other options
+    if (y >= listTopY_ && y < listTopY_ + visibleRows_ * rowHeight_) {
+        const int32_t rh = std::max<int32_t>(1, rowHeight_);
+        const int32_t idx = scrollOffset_ + (y - listTopY_) / rh;
+        if (idx >= 0 && static_cast<size_t>(idx) < entries_.size()) {
+            cursor_ = static_cast<int16_t>(idx);
+            handleConfirm(font);
+        }
+        return;
+    }
+}
+
 void MenuUI::handleDigitKey(int32_t asciiKey) {
     if (gWorld.uiScreenId != 15) return;
     if (asciiKey == '#') {
@@ -1131,7 +1197,7 @@ void MenuUI::handleConfirm(const BitmapFont& font) {
                 syncMenuAudioState();
                 return;
             case 6: gWorld.turnSmooth = !gWorld.turnSmooth; return;
-            case 8: gWorld.autoPitchCenter = !gWorld.autoPitchCenter; return;
+            case 8: gWorld.autoPitchCenter = !gWorld.autoPitchCenter; gWorld.autoAimDisabled = !gWorld.autoPitchCenter; return; //karin: disable auto aim if auto pitch center is enabled
             case 9:
                 if (++gWorld.controlPreset >= 2) gWorld.controlPreset = 0;
                 return;

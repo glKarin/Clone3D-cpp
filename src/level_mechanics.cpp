@@ -194,7 +194,11 @@ void LevelMechanics::resetLevelState(int32_t levelNum) {
     gWorld.cutsceneBars = 0;
     gWorld.unlockedLevel = gWorld.unlockedLevel > 0 ? gWorld.unlockedLevel : 1;
     gWorld.playerScore = 0;
+#if 1 //karin: disable auto aim if auto pitch center is enabled
+    gWorld.autoAimDisabled = !gWorld.autoPitchCenter;
+#else
     gWorld.autoAimDisabled = false;
+#endif
     gWorld.effectCount = 0;
     gWorld.projectileCount = 0;
     gWorld.tempVec = {0, 0, 0};
@@ -800,6 +804,7 @@ void LevelMechanics::updateCameraAndDeath() {
 
         updatePlayerBob();
         const bool aimActive = updateAutoAimPitch();
+        if (!gWorld.autoAimDisabled) //karin: disable auto pitch center
         if (!gWorld.autoPitchCenter || !aimActive) {
             if (gWorld.camPitch < gWorld.camRoll) {
                 gWorld.camPitch += 2;

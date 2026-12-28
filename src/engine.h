@@ -22,6 +22,7 @@ public:
     void shutdown();
     void platformKey(int code, bool down);
     void platformTouch(int32_t x, int32_t y, int32_t swipeDy);
+    void platformClick(int32_t x, int32_t y); //karin: handle mouse click event
     void setLookAxes(int8_t rx, int8_t ry);
     void tick(int64_t dtUs);
     void render(Surface& s);
@@ -62,6 +63,10 @@ private:
     bool keyHash_ = false;
     bool keySoftLeft_ = false;
     bool keySoftRight_ = false;
+    //karin: add key of look up/down
+    bool keyLookDown_ = false;
+    bool keyLookUp_ = false;
+    //karin: add key of look up/down
     int8_t lookX_ = 0;
     int8_t lookY_ = 0;
 };
