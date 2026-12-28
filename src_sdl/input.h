@@ -23,30 +23,30 @@ enum class Action {
     AltRight,
     Pause,
     Back,
-    Count
-};
+    LookUp,
+    LookDown,
+    Command,
 
-enum class MenuAction {
-    Left,
-    Right,
-    Up,
-    Down,
-    Ok,
-    LeftSoft,
-    RightSoft,
-    Cancel,
-    Num1,
-    Num2,
-    Num3,
-    Num4,
-    Num5,
-    Num6,
-    Num7,
-    Num8,
-    Num9,
-    Num0,
-    Star,
-    Pound,
+    M_Left,
+    M_Right,
+    M_Up,
+    M_Down,
+    M_Ok,
+    M_LeftSoft,
+    M_RightSoft,
+    M_Num1,
+    M_Num2,
+    M_Num3,
+    M_Num4,
+    M_Num5,
+    M_Num6,
+    M_Num7,
+    M_Num8,
+    M_Num9,
+    M_Num0,
+    M_Star,
+    M_Pound,
+
     Count
 };
 
@@ -57,5 +57,6 @@ bool quitComboHeld();  // SELECT + L + R
 int8_t rightStickX();  // -100..+100 (look yaw)
 int8_t rightStickY();  // -100..+100 (look pitch)
 bool consumeMenuTouch(int& outX, int& outY, int& outSwipeDy);
+bool consumeMenuClick(int& outX, int& outY);
 
 }  // namespace input

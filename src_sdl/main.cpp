@@ -10,6 +10,7 @@
 #include <cstdint>
 
 c3d::Game* g_game = nullptr;
+uint64_t g_game_frame = 0;
 
 namespace {
 
@@ -28,13 +29,59 @@ input::Context currentContext() {
 
 }  // namespace
 
+#ifdef _DIII4A
+#include "../src_diii4a/sys_android.cpp"
+#endif
+
 constexpr int TARGET_FPS = 16; // 16FPS
 constexpr double FRAME_DELAY_SECOND = 1.0 / (double)TARGET_FPS;
+
+class c3dFixedTick
+{
+public:
+	void Begin() {
+		frameStart = SDL_GetPerformanceCounter();
+	}
+
+	void End() {
+		frameTime = (double)(SDL_GetPerformanceCounter() - frameStart) / freq;
+
+		if (frameTime < FRAME_DELAY_SECOND) {
+			auto delay = (Uint32)((FRAME_DELAY_SECOND - frameTime) * 1000.0);
+			SDL_Delay(delay);
+		}
+	}
+	static void InitFrequency() {
+		freq = (double)SDL_GetPerformanceFrequency();
+	}
+
+private:
+    Uint64 frameStart = 0;
+    double frameTime = 0.0;
+    static double freq;
+};
+double c3dFixedTick::freq = 1000000.0;
+
+class c3dFixedTickGuard
+{
+public:
+	c3dFixedTickGuard() {
+		tick.Begin();
+	}
+	~c3dFixedTickGuard() {
+		tick.End();
+	}
+
+private:
+	c3dFixedTick tick;
+};
 
 int SDL_main(int argc, char *argv[]) {
 
     platform::init();
     platform::log("Clone 3D PS Vita port starting");
+
+	c3dFixedTick::InitFrequency();
 
     display::load();
     if (!display::init()) {
@@ -59,9 +106,10 @@ int SDL_main(int argc, char *argv[]) {
         errScreen.fillRect(60, 160, c3d::kScreenW - 180, 10);
         errScreen.fillRect(60, 190, c3d::kScreenW - 140, 10);
         for (int f = 0; f < 300; ++f) {
+        	c3dFixedTickGuard tickGuard{};
             display::present(errScreen);
             auto mod = SDL_GetModState();
-            if (f > 20 && (mod & KMOD_CTRL) && (mod & KMOD_ALT) && (SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_P])) break;
+            if (f > 20 && (mod & KMOD_CTRL) && (mod & KMOD_ALT) && (SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_Q])) break;
         }
         display::shutdown();
         platform::shutdown();
@@ -73,12 +121,16 @@ int SDL_main(int argc, char *argv[]) {
     c3d::Surface screen(c3d::kScreenW, c3d::kScreenH);
     uint64_t prevUs = SDL_GetPerformanceCounter();
     int quitFrames = 0;
-    Uint64 frameStart;
-    double frameTime;
-    double freq = (double)SDL_GetPerformanceFrequency();
+	c3dFixedTick fixedTick{};
+#ifdef _DIII4A
+	q3e_initialized = true;
+#endif
 
     while (!game.quit) {
-        frameStart = SDL_GetPerformanceCounter();
+#ifdef _DIII4A
+		GLimp_CheckGLInitialized();
+#endif
+		fixedTick.Begin();
 
         if (input::quitComboHeld()) {
             if (++quitFrames >= 20) break;
@@ -86,11 +138,18 @@ int SDL_main(int argc, char *argv[]) {
             quitFrames = 0;
         }
 
+    	g_game_frame++;
+#ifdef _DIII4A
+		Android_PollInput();
+#endif
         input::poll();
         int touchX = 0, touchY = 0, touchDy = 0;
         if (input::consumeMenuTouch(touchX, touchY, touchDy)) {
             game.platformTouch(touchX, touchY, touchDy);
         }
+    	if (input::consumeMenuClick(touchX, touchY)) {
+    		game.platformClick(touchX, touchY);
+    	}
         game.setLookAxes(input::rightStickX(), input::rightStickY());
 
         const uint64_t nowUs = SDL_GetPerformanceCounter();
@@ -100,18 +159,23 @@ int SDL_main(int argc, char *argv[]) {
         if (dtUs > 100000) dtUs = 100000;
 
         game.tick(dtUs);
+#ifdef _DIII4A
+		Sys_SyncState();
+#endif
         game.render(screen);
         display::present(screen);
         platform::pumpAudio();
 
-        frameTime = (SDL_GetPerformanceCounter() - frameStart) / freq;
-
-        if (frameTime < FRAME_DELAY_SECOND) {
-            Uint32 delay = (Uint32)((FRAME_DELAY_SECOND - frameTime) * 1000.0);
-            SDL_Delay(delay);
-        }
+		fixedTick.End();
+#ifdef _DIII4A
+		if(!Q3E_IsRunning())
+			game.quit = true;
+#endif
     }
 
+#ifdef _DIII4A
+	q3e_initialized = false;
+#endif
     input::releaseAll();
     net::shutdown();
     game.shutdown();

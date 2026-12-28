@@ -9,6 +9,8 @@
 #include <algorithm>
 
 #include "engine.h"
+#include "display.h"
+#include "platform_sdl.h"
 
 extern c3d::Game* g_game;
 
@@ -24,12 +26,31 @@ constexpr int kRight = -4;
 constexpr int kFire = -5;
 constexpr int kSoftLeft = -6;
 constexpr int kSoftRight = -7;
-constexpr int kStar = 42;
-constexpr int kKeyActionZero = 48;    // '0'
-constexpr int kKeyStrafeLeft = 49;    // '1'
-constexpr int kKeyStrafeRight = 51;   // '3'
-constexpr int kKeyMenuPause = 35;     // '#'
-constexpr int kKeyCycleWeapon = 119;  // 'w'
+constexpr int kKeyNum0 = 48;    // '0'
+constexpr int kKeyNum1 = 49;    // '1'
+constexpr int kKeyNum2 = 50;   // '2'
+constexpr int kKeyNum3 = 51;   // '3'
+constexpr int kKeyNum4 = 52;   // '4'
+constexpr int kKeyNum5 = 53;   // '5'
+constexpr int kKeyNum6 = 54;   // '6'
+constexpr int kKeyNum7 = 55;   // '7'
+constexpr int kKeyNum8 = 56;   // '8'
+constexpr int kKeyNum9 = 57;   // '9'
+constexpr int kStar = 42; // '*'
+constexpr int kPound = 35;     // '#'
+
+constexpr int kKeyForward = kKeyNum2;
+constexpr int kKeyBackward = kKeyNum8;
+constexpr int kKeyTurnLeft = kKeyNum4;
+constexpr int kKeyTurnRight = kKeyNum6;
+constexpr int kKeyTurnFire = kKeyNum5;
+constexpr int kKeyLookUp = kKeyNum7;
+constexpr int kKeyLookDown = kKeyNum9;
+constexpr int kKeyStrafeLeft = kKeyNum1;
+constexpr int kKeyStrafeRight = kKeyNum3;
+constexpr int kKeyActionCommand = kStar;
+constexpr int kKeyCycleWeapon = kKeyNum0;
+constexpr int kKeyMenuPause = kPound;
 
 void (*g_down)(int) = nullptr;
 void (*g_up)(int) = nullptr;
@@ -46,38 +67,48 @@ int g_touchSwipeDy = 0;
 bool g_pendingTap = false;
 int g_tapX = 0;
 int g_tapY = 0;
+bool g_grabMouse = false;
+
+std::string g_inputDebugText;
+
+#define COUNT_OF(x) (sizeof(x) / sizeof(x[0]))
 
 struct Binding {
     unsigned source;
     Action action;
-    //MenuAction menuAction;
+    Action menuAction;
 };
 
 // Right stick is handled purely as continuous analog head look (rightStickX / rightStickY).
 const Binding kPad[] = {
-    {SDLK_LEFT, Action::Left}, {SDLK_KP_4, Action::Left},
-    {SDLK_RIGHT, Action::Right}, {SDLK_KP_6, Action::Right},
-    {SDLK_w, Action::Up}, {SDLK_KP_8, Action::Up},
-    {SDLK_s, Action::Down}, {SDLK_KP_2, Action::Down},
+    {SDLK_LEFT, Action::Left, Action::M_Left}, {SDLK_KP_4, Action::Left, Action::M_Num4},
+    {SDLK_RIGHT, Action::Right, Action::M_Right}, {SDLK_KP_6, Action::Right, Action::M_Num6},
+    {SDLK_w, Action::Up, Action::M_Up}, {SDLK_KP_8, Action::Up, Action::M_Num8},
+    {SDLK_s, Action::Down, Action::M_Down}, {SDLK_KP_2, Action::Down, Action::M_Num2},
     {SDLK_a, Action::StrafeLeft}, {SDLK_KP_1, Action::StrafeLeft},
     {SDLK_d, Action::StrafeRight}, {SDLK_KP_3, Action::StrafeRight},
-    {SDLK_UP, Action::Up},
-    {SDLK_DOWN, Action::Down},
-    {SDLK_RETURN, Action::Fire},
-    {SDLK_KP_ENTER, Action::Fire},
-    {SDLK_KP_5, Action::Fire},
-    {SDLK_q, Action::CycleWeapon}, {SDLK_KP_0, Action::CycleWeapon},
-    {SDLK_z, Action::AltLeft}, {SDLK_KP_7, Action::AltLeft},
-    {SDLK_c, Action::AltRight}, {SDLK_KP_9, Action::AltRight},
-    {SDLK_PAUSE, Action::Pause}, {SDLK_ESCAPE, Action::Pause},
-    {SDLK_BACKSPACE, Action::Back},
+    {SDLK_UP, Action::Up, Action::M_Up},
+    {SDLK_DOWN, Action::Down, Action::M_Down},
+    {SDLK_RETURN, Action::Fire, Action::M_Ok},
+    {SDLK_KP_ENTER, Action::Fire, Action::M_LeftSoft},
+    {SDLK_KP_5, Action::Fire, Action::M_Num5},
+    {SDLK_r, Action::CycleWeapon, Action::M_Num0}, {SDLK_KP_0, Action::CycleWeapon, Action::M_Num0},
+    {SDLK_z, Action::AltLeft, Action::M_Num4},
+    {SDLK_c, Action::AltRight, Action::M_Num6},
+    {SDLK_q, Action::LookDown, Action::M_Num7}, {SDLK_KP_7, Action::LookDown, Action::M_Num7},
+    {SDLK_e, Action::LookUp, Action::M_Num9}, {SDLK_KP_9, Action::LookUp, Action::M_Num9},
+    {SDLK_TAB, Action::Command, Action::M_Star}, {SDLK_KP_MULTIPLY, Action::Command, Action::M_Star},
+    {SDLK_PAUSE, Action::Pause, Action::M_Pound}, {SDLK_ESCAPE, Action::Pause, Action::M_Pound},
+    {SDLK_BACKSPACE, Action::Back, Action::M_RightSoft},
 };
+constexpr int KPadSize = int(sizeof(kPad) / sizeof(kPad[0]));
 
 const Binding mPad[] = {
-    {SDL_BUTTON_LEFT, Action::Fire},
-    {SDL_BUTTON_RIGHT, Action::Back},
-    {SDL_BUTTON_MIDDLE, Action::Fire},
+    {SDL_BUTTON_LEFT, Action::Fire, Action::M_Ok},
+    {SDL_BUTTON_RIGHT, Action::Command, Action::M_RightSoft},
+    {SDL_BUTTON_MIDDLE, Action::CycleWeapon, Action::Count},
 };
+constexpr int MPadSize = int(COUNT_OF(mPad));
 
 struct c3dKeyState_t {
     bool held;
@@ -87,44 +118,91 @@ struct c3dKeyState_t {
 bool isDirection(Action a) {
     return a == Action::Left || a == Action::Right ||
            a == Action::StrafeLeft || a == Action::StrafeRight ||
-           a == Action::Up || a == Action::Down;
+           a == Action::Up || a == Action::Down
+           || a == Action::LookUp || a == Action::LookDown
+    ;
 }
 
 int translate(Action a, Context ctx) {
     if (ctx == Context::Gameplay) {
         switch (a) {
-            case Action::Left: return kLeft;
-            case Action::Right: return kRight;
+            case Action::Left: case Action::AltLeft: return kLeft;
+            case Action::Right: case Action::AltRight: return kRight;
             case Action::Up: return kUp;
             case Action::Down: return kDown;
             case Action::StrafeLeft: return kKeyStrafeLeft;
             case Action::StrafeRight: return kKeyStrafeRight;
+            case Action::LookUp: return kKeyLookUp;
+            case Action::LookDown: return kKeyLookDown;
             case Action::Fire: return kFire;
             case Action::CycleWeapon: return kKeyCycleWeapon;
-            case Action::AltLeft: return kKeyActionZero;
-            case Action::AltRight: return kStar;
+            case Action::Command: return kKeyActionCommand;
             case Action::Pause: return kKeyMenuPause;
             case Action::Back: return kSoftRight;
             default: return 0;
         }
     }
     switch (a) {
-        case Action::Left:
-        case Action::StrafeLeft: return kLeft;
-        case Action::Right:
-        case Action::StrafeRight: return kRight;
-        case Action::Up: return kUp;
-        case Action::Down: return kDown;
-        case Action::Fire: return kFire;
-        case Action::Back:
-        case Action::Pause:
-        case Action::AltRight: return kSoftRight;
+        case Action::M_Left: return kLeft;
+        case Action::M_Right: return kRight;
+        case Action::M_Up: return kUp;
+        case Action::M_Down: return kDown;
+        case Action::M_Ok: return kFire;
+        case Action::M_Num0: return kKeyNum0;
+        case Action::M_Num1: return kKeyNum1;
+        case Action::M_Num2: return kKeyNum2;
+        case Action::M_Num3: return kKeyNum3;
+        case Action::M_Num4: return kKeyNum4;
+        case Action::M_Num5: return kKeyNum5;
+        case Action::M_Num6: return kKeyNum6;
+        case Action::M_Num7: return kKeyNum7;
+        case Action::M_Num8: return kKeyNum8;
+        case Action::M_Num9: return kKeyNum9;
+        case Action::M_Star: return kStar;
+        case Action::M_Pound: return kPound;
+        case Action::M_LeftSoft: return kSoftLeft;
+        case Action::M_RightSoft: return kSoftRight;
         default: return 0;
     }
 }
 
 std::map<unsigned, int> g_emitted;
 int g_refs[512] = {};
+
+bool Com_InGame() {
+    return g_context ? g_context() == Context::Gameplay : false;
+}
+
+bool Com_InMenu() {
+    return g_context ? g_context() == Context::Menu : true;
+}
+
+void IN_AddDebugText(const char* text, ...) {
+    static char buf[1024];
+
+    va_list args;
+    va_start(args, text);
+    vsnprintf(buf, sizeof(buf), text, args);
+    va_end(args);
+
+    g_inputDebugText.append(buf);
+    g_inputDebugText.append("\n");
+}
+
+void IN_AppendDebugTextToGlobal() {
+    if (!g_inputDebugText.empty()) {
+        R_AppendDebugText(g_inputDebugText.c_str());
+        g_inputDebugText.clear();
+    }
+}
+
+#ifdef _DEBUG
+#define IN_ADD_DEBUG_TEXT IN_AddDebugText
+#define IN_APPEND_DEBUG_TEXT IN_AppendDebugTextToGlobal
+#else
+#define IN_ADD_DEBUG_TEXT(...)
+#define IN_APPEND_DEBUG_TEXT()
+#endif
 
 int refIndex(int code) {
     int i = code + 16;
@@ -158,15 +236,217 @@ void release(unsigned source) {
     }
 }
 
-int8_t normalizeStick(unsigned char raw) {
-    const int d = static_cast<int>(raw) - 128;
-    constexpr int kDeadZone = 22;
-    if (d > -kDeadZone && d < kDeadZone) return 0;
+inline int8_t normalizeStick(int d) {
+#if 1
+    return (int8_t)std::clamp<int>(d, INT8_MIN, INT8_MAX);
+#else
     const int sign = (d < 0) ? -1 : 1;
-    int mag = (std::abs(d) - kDeadZone) * 100 / (127 - kDeadZone);
-    if (mag > 100) mag = 100;
-    return static_cast<int8_t>(sign * mag);
+    int mag = int(std::abs(d) * 100.0f / 127.0f);
+    return (int8_t)std::clamp<int>(sign * mag, INT8_MIN, INT8_MAX);
+#endif
 }
+
+inline void IN_SetGrabMouse(bool grab)
+{
+    if (g_grabMouse != grab)
+    {
+        g_grabMouse = grab;
+        SDL_SetRelativeMouseMode(grab ? SDL_TRUE : SDL_FALSE);
+    }
+}
+
+inline void IN_GrabMouse()
+{
+    IN_SetGrabMouse(Com_InGame());
+}
+
+c3dKeyState_t keyState[KPadSize] = {};
+Uint64 now;
+int g_windowWidth = 1;
+int g_windowHeight = 1;
+
+constexpr unsigned long long kFirstRepeatUs = 400000;
+constexpr unsigned long long kRepeatUs = 150000;
+
+inline bool IN_UpdateKeyRepeat(int i)
+{
+    bool repeat = false;
+    if (keyState[i].nextRepeatAt == 0) {
+        keyState[i].nextRepeatAt = now + kFirstRepeatUs;
+    } else if (now >= keyState[i].nextRepeatAt) {
+        keyState[i].nextRepeatAt = now + kRepeatUs;
+        repeat = true;
+    }
+    return repeat;
+}
+
+void click_single(Action action) {
+    Context ctx = g_context ? g_context() : Context::Menu;
+    int code = translate(action, ctx);
+    if (g_down) {
+        g_down(code);
+    }
+    if (g_up) {
+        g_up(code);
+    }
+}
+
+inline void IN_MapToGameScreenCoord(int *win_x, int *win_y)
+{
+    *win_x = (*win_x * c3d::kScreenW) / g_windowWidth;
+    *win_y = (*win_y * c3d::kScreenH) / g_windowHeight;
+}
+
+inline void IN_HandleKey(const SDL_Event *e)
+{
+    bool down;
+    bool repeat;
+
+    for (int i = 0; i < KPadSize; ++i) {
+        unsigned src = kPad[i].source;
+        if (src == e->key.keysym.sym) {
+            down = e->key.type == SDL_KEYDOWN;
+            IN_ADD_DEBUG_TEXT("Key %s: %d", down ? "down" : "up", src);
+
+            if (down) {
+                repeat = IN_UpdateKeyRepeat(i);
+                press(src, Com_InGame() ? kPad[i].action : kPad[i].menuAction, repeat);
+            } else {
+                keyState[i].nextRepeatAt = 0;
+                release(src);
+            }
+            keyState[i].held = down;
+            break;
+        }
+    }
+}
+
+inline void IN_HandleMouse(const SDL_Event *e) {
+    bool down = e->button.type == SDL_MOUSEBUTTONDOWN;
+    bool repeat;
+
+    if (Com_InMenu() && e->button.button == SDL_BUTTON_LEFT && down)
+    {
+        int rx = e->button.x;
+        int ry = e->button.y;
+        IN_MapToGameScreenCoord(&rx, &ry);
+        IN_ADD_DEBUG_TEXT("Mouse left click: %d %d -> %d %d", e->button.x, e->button.y, rx, ry);
+        g_tapX = rx;
+        g_tapY = ry;
+        g_pendingTap = true;
+        return;
+    }
+
+    for (int i = 0; i < MPadSize; ++i) {
+        unsigned src = mPad[i].source;
+        if (src == e->button.button) {
+            IN_ADD_DEBUG_TEXT("Mouse %s: %d", down ? "down" : "up", src);
+
+            if (down) {
+                repeat = IN_UpdateKeyRepeat(i);
+                press(src, Com_InGame() ? mPad[i].action : mPad[i].menuAction, repeat);
+            } else {
+                keyState[i].nextRepeatAt = 0;
+                release(src);
+            }
+            keyState[i].held = down;
+            break;
+        }
+    }
+}
+
+inline void IN_HandleMouseWheel(const SDL_Event *e) {
+    Sint32 dy = (e->wheel.direction == SDL_MOUSEWHEEL_FLIPPED) ? -e->wheel.y : e->wheel.y;
+    if (dy != 0)
+    {
+        IN_ADD_DEBUG_TEXT("Wheel: %d", dy);
+        if (Com_InGame())
+        {
+            click_single(Action::CycleWeapon);
+        }
+        else
+        {
+            click_single(dy > 0 ? Action::M_Up : Action::M_Down);
+        }
+    }
+}
+
+inline void IN_InputMenuKeys(const std::initializer_list<Action> &actions)
+{
+    for (auto action : actions)
+    {
+        click_single(action);
+    }
+}
+
+inline void G_InputCheat(const char *name, const std::initializer_list<Action> &actions)
+{
+    if (!Com_InMenu()) // TODO: check game in about menu
+    {
+        platform::log("Game not in about menu");
+        return;
+    }
+    IN_InputMenuKeys(actions);
+    click_single(Action::M_Ok);
+    platform::log("Game cheat '%s' enabled", name);
+}
+
+// #2225 + enter
+void G_Cheat_AllLevels()
+{
+    G_InputCheat("All levels", {Action::M_Pound, Action::M_Num2, Action::M_Num2, Action::M_Num2, Action::M_Num5});
+}
+
+// #8885 + enter
+void G_Cheat_GodMode()
+{
+    G_InputCheat("God mode", {Action::M_Pound, Action::M_Num8, Action::M_Num8, Action::M_Num8, Action::M_Num5});
+}
+
+// #7775 + enter
+void G_Cheat_DebugText()
+{
+    G_InputCheat("Debug text", {Action::M_Pound, Action::M_Num7, Action::M_Num7, Action::M_Num7, Action::M_Num5});
+}
+
+bool g_allowCheats = false;
+
+void G_CheckCheats()
+{
+    auto mod = SDL_GetModState();
+    if ((mod & KMOD_CTRL)/* && (mod & KMOD_SHIFT)*/ && (mod & KMOD_ALT))
+    {
+        const Uint8 *keyStates = SDL_GetKeyboardState(nullptr);
+
+        if (keyStates[SDL_SCANCODE_C])
+        {
+            g_allowCheats = !g_allowCheats;
+            if (g_allowCheats)
+            {
+                platform::log("Game cheats enabled(Please open `About` menu first)");
+                platform::log("  1. God mod: Ctrl + Alt + G");
+                platform::log("  2. All levels: Ctrl + Alt + L");
+                platform::log("  3. Debug text: Ctrl + Alt + D");
+            }
+            else
+                platform::log("Game cheats disabled");
+        }
+        else if (g_allowCheats)
+        {
+            if (keyStates[SDL_SCANCODE_G]) // Ctrl + Alt + G = god mode
+                G_Cheat_GodMode();
+            else if (keyStates[SDL_SCANCODE_L]) // Ctrl + Alt + L = all levels
+                G_Cheat_AllLevels();
+            else if (keyStates[SDL_SCANCODE_D]) // Ctrl + Alt + D = debug text
+                G_Cheat_DebugText();
+        }
+    }
+}
+#if 1
+#define G_CHECKCHEATS G_CheckCheats()
+#else
+#define G_CHECKCHEATS
+#endif
 
 }  // namespace
 
@@ -176,9 +456,11 @@ void init(void (*keyDown)(int), void (*keyUp)(int), Context (*context)()) {
     g_context = context;
     g_rStickX = 0;
     g_rStickY = 0;
+    display::R_GetWindowSize(&g_windowWidth, &g_windowHeight);
 }
 
 void releaseAll() {
+    IN_SetGrabMouse(false);
     g_rStickX = 0;
     g_rStickY = 0;
     std::map<unsigned, int> held;
@@ -199,43 +481,16 @@ bool quitComboHeld() {
 int8_t rightStickX() { return g_rStickX; }
 int8_t rightStickY() { return g_rStickY; }
 
-static void Event_HandleMouse(const SDL_Event *e) {
-    if (e->button.button != SDL_BUTTON_LEFT)
-        return;
-
-    // Front touch strictly for menu navigation (ignored during gameplay).
-    const Context ctx = g_context ? g_context() : Context::Menu;
-    if (ctx == Context::Menu) {
-        if (e->type == SDL_MOUSEBUTTONDOWN) {
-            const int lx = (e->button.x * c3d::kScreenW) / 1920;
-            const int ly = (e->button.y * c3d::kScreenH) / 1088;
-            g_pendingTap = true;
-            g_tapX = lx;
-            g_tapY = ly;
-        } else if (g_pendingTap) {
-            g_pendingTap = false;
-        }
-    } else {
-        g_pendingTap = false;
-    }
-}
-
 void poll() {
-    static c3dKeyState_t keyState[sizeof(kPad) / sizeof(kPad[0])] = {};
-    R_AppendDebugText("ABCEF xyz\n123456");
+    now = SDL_GetPerformanceCounter();
 
-    constexpr unsigned long long kFirstRepeatUs = 400000;
-    constexpr unsigned long long kRepeatUs = 150000;
-    const auto now = SDL_GetPerformanceCounter();
+    IN_GrabMouse();
 
-    // g_rStickX = normalizeStick(pad.rx);
-    // g_rStickY = normalizeStick(pad.ry);
+    g_rStickX = 0;
+    g_rStickY = 0;
 
-    bool mouseMoved = false;
     Sint32 x = 0;
     Sint32 y = 0;
-    bool repeat;
-    bool down;
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
@@ -243,39 +498,27 @@ void poll() {
         switch (e.type) {
             case SDL_KEYDOWN:
             case SDL_KEYUP:
-                for (size_t i = 0; i < sizeof(kPad) / sizeof(kPad[0]); ++i) {
-                    unsigned src = kPad[i].source;
-                    if (src == e.key.keysym.sym) {
-                        down = e.key.type == SDL_KEYDOWN;
-
-                        if (down) {
-                            repeat = false;
-                            if (keyState[i].nextRepeatAt == 0) {
-                                keyState[i].nextRepeatAt = now + kFirstRepeatUs;
-                            } else if (now >= keyState[i].nextRepeatAt) {
-                                keyState[i].nextRepeatAt = now + kRepeatUs;
-                                repeat = true;
-                            }
-                            press(src, kPad[i].action, repeat);
-                        } else {
-                            keyState[i].nextRepeatAt = 0;
-                            release(src);
-                        }
-                        keyState[i].held = down;
-                        break;
-                    }
-                }
+                IN_HandleKey(&e);
                 break;
 
             case SDL_MOUSEBUTTONDOWN:
             case SDL_MOUSEBUTTONUP:
-                Event_HandleMouse(&e);
+                IN_HandleMouse(&e);
+                break;
+
+            case SDL_MOUSEWHEEL:
+                IN_HandleMouseWheel(&e);
                 break;
 
             case SDL_MOUSEMOTION:
-                mouseMoved = true;
-                x = e.motion.x;
-                y = e.motion.y;
+                if (Com_InGame() && g_grabMouse)
+                {
+                    IN_ADD_DEBUG_TEXT("Motion: %d %d", e.motion.xrel, e.motion.yrel);
+                    x += e.motion.xrel;
+                    y += e.motion.yrel;
+                    // const int rx = (x * c3d::kScreenW) / 1920;
+                    // const int ry = (y * c3d::kScreenH) / 1088;
+                }
                 break;
 
             case SDL_QUIT:
@@ -287,7 +530,14 @@ void poll() {
         }
     }
 
-    return;
+    g_rStickX = normalizeStick(x);
+    g_rStickY = normalizeStick(y);
+
+    G_CHECKCHEATS;
+
+    IN_APPEND_DEBUG_TEXT();
+
+#if 0
     // Front touch strictly for menu navigation (ignored during gameplay).
     const Context ctx = g_context ? g_context() : Context::Menu;
     if (ctx == Context::Menu) {
@@ -321,6 +571,7 @@ void poll() {
         g_pendingTap = false;
         g_touchSwipeDy = 0;
     }
+#endif
 }
 
 bool consumeMenuTouch(int& outX, int& outY, int& outSwipeDy) {
@@ -331,10 +582,13 @@ bool consumeMenuTouch(int& outX, int& outY, int& outSwipeDy) {
         g_touchSwipeDy = 0;
         return true;
     }
+    return false;
+}
+
+bool consumeMenuClick(int& outX, int& outY) {
     if (g_pendingTap) {
         outX = g_tapX;
         outY = g_tapY;
-        outSwipeDy = 0;
         g_pendingTap = false;
         return true;
     }
