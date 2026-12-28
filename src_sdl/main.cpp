@@ -151,6 +151,9 @@ int SDL_main(int argc, char *argv[]) {
     		game.platformClick(touchX, touchY);
     	}
         game.setLookAxes(input::rightStickX(), input::rightStickY());
+#ifdef _DIII4A
+		Sys_Analog();
+#endif
 
         const uint64_t nowUs = SDL_GetPerformanceCounter();
         int64_t dtUs = static_cast<int64_t>(nowUs - prevUs);

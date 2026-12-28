@@ -216,6 +216,10 @@ bool Game::launchLevel(int32_t levelNum, bool keepInventory, bool restartSame) {
     self.keyLookDown_ = false;
     self.keyLookUp_ = false;
     //karin: add key of look up/down
+	//karin: move by analog
+    self.analogX_ = 0.0f;
+    self.analogY_ = 0.0f;
+	//karin: move by analog
     self.lookX_ = 0;
     self.lookY_ = 0;
     gWorld.uiScreenId = 2;
@@ -237,6 +241,13 @@ void Game::setLookAxes(int8_t rx, int8_t ry) {
     lookX_ = rx;
     lookY_ = ry;
 }
+
+//karin: move by analog
+void Game::setMoveAnalog(float dx, float dy) {
+    analogX_ = dx;
+    analogY_ = dy;
+}
+//karin: move by analog
 
 void Game::platformTouch(int32_t x, int32_t y, int32_t swipeDy) {
     if (phase_ == AppPhase::SplashLogo || phase_ == AppPhase::IntroTitle) {
@@ -463,6 +474,12 @@ void Game::stepGameplay() {
             LevelMechanics::pitchUp(gWorld.moveSpeedIdx);
         }
         //karin: add key of look up/down
+		//karin: move by analog
+		if (analogX_ != 0.0f || analogY_ != 0.0f)
+		{
+			LevelMechanics::moveAnalog(analogX_, analogY_);
+		}
+		//karin: move by analog
 
         // Right analog stick controls head look (yaw + pitch) purely
         if (lookX_ != 0) {
@@ -497,6 +514,9 @@ void Game::stepGameplay() {
         }
     }
 
+	//karin: move by analog
+	analogX_ = analogY_ = 0.0f;
+	//karin: move by analog
     if (LevelMechanics::checkExitReached()) {
         return;
     }

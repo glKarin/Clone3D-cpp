@@ -44,6 +44,7 @@ public:
     static void tiltUp();                                 // f.ae()
     static void tiltDown();                               // f.ad()
     static void turretFire();                             // f.W()
+	static void moveAnalog(float dx, float dy); //karin: move by analog
 
     static bool isUnitNearSector(const SceneObject& sec); // f.a(c)
 };

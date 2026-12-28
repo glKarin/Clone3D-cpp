@@ -987,6 +987,26 @@ void LevelMechanics::strafeRight() {
     gWorld.isWalking = true;
 }
 
+//karin: move by analog
+void LevelMechanics::moveAnalog(float dx, float dy) {
+    if (gWorld.units.empty() || (dx == 0.0f && dy == 0.0f)) return;
+    PlayerUnit& p = (gWorld.units[0].n >= 0)
+                        ? gWorld.units[static_cast<size_t>(gWorld.units[0].n)]
+                        : gWorld.units[0];
+    const size_t yaw = static_cast<size_t>(((gWorld.camYaw % 360) + 360) % 360);
+	if(dy != 0.0f)
+	{
+		p.b[0] += -CollisionPhysics::sin360[yaw] * dy;
+		p.b[1] += -CollisionPhysics::cos360[yaw] * dy;
+	}
+	if(dx != 0.0f)
+	{
+		p.b[0] += -CollisionPhysics::cos360[yaw] * dx;
+		p.b[1] += CollisionPhysics::sin360[yaw] * dx;
+	}
+    gWorld.isWalking = true;
+}
+
 void LevelMechanics::turnLeft(int32_t speed) {
     gWorld.camTurning = true;
     if (gWorld.turnSmooth) {

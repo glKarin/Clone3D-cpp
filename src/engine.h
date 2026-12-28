@@ -24,6 +24,7 @@ public:
     void platformTouch(int32_t x, int32_t y, int32_t swipeDy);
     void platformClick(int32_t x, int32_t y); //karin: handle mouse click event
     void setLookAxes(int8_t rx, int8_t ry);
+	void setMoveAnalog(float dx, float dy); //karin: move by analog
     void tick(int64_t dtUs);
     void render(Surface& s);
     bool isGameplay() const;
@@ -67,6 +68,10 @@ private:
     bool keyLookDown_ = false;
     bool keyLookUp_ = false;
     //karin: add key of look up/down
+	//karin: move by analog
+    float analogX_ = 0.0f;
+    float analogY_ = 0.0f;
+	//karin: move by analog
     int8_t lookX_ = 0;
     int8_t lookY_ = 0;
 };

@@ -81,22 +81,11 @@ void Sys_SyncState()
     }
 }
 
-static bool Q3E_AnalogEvent(float *x, float *y)
-{
-    if(analogenabled)
-    {
-        if(x) *x = analogx;
-        if(y) *y = analogy;
-    }
-    return analogenabled;
-}
-
-void Sys_Analog(int &side, int &forward, const int delta)
+void Sys_Analog()
 {
     if (analogenabled)
     {
-        forward = (int)(delta * -analogy);
-        side = (int)(delta * analogx);
+        g_game->setMoveAnalog(analogx, analogy);
     }
 }
 
