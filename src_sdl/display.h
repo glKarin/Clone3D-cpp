@@ -24,6 +24,7 @@ void cycleAspect(int dir);
 const char* aspectName();
 void cycleFps(int dir);
 int logicalWidth();
+void R_GetWindowSize(int *w, int *h);
 
 bool init();
 void shutdown();

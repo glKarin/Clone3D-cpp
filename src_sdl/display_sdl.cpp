@@ -117,6 +117,12 @@ void cycleFps(int dir) {
 
 int logicalWidth() { return widthFor(g_settings.aspect); }
 
+
+void R_GetWindowSize(int *w, int *h)
+{
+    SDL_GetWindowSize(g_window, w, h);
+}
+
 bool init() {
     g_window = SDL_CreateWindow("Clone3D", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, kVitaW, kVitaH, SDL_WINDOW_SHOWN);
     g_renderer = SDL_CreateRenderer(g_window, -1, 0);
@@ -147,8 +153,21 @@ bool init() {
 }
 
 void shutdown() {
-    SDL_DestroyWindow(g_window);
-    g_window = nullptr;
+    if (g_texture)
+    {
+        SDL_DestroyTexture(g_texture);
+        g_texture = nullptr;
+    }
+    if (g_renderer)
+    {
+        SDL_DestroyRenderer(g_renderer);
+        g_renderer = nullptr;
+    }
+    if (g_window)
+    {
+        SDL_DestroyWindow(g_window);
+        g_window = nullptr;
+    }
     releaseFramebuffers();
 }
 
@@ -211,7 +230,7 @@ void present(const c3d::Surface& s) {
         return;
     }
 
-    assert(texPitch == kVitaW * 4); // using memcpy
+    assert(texPitch == kVitaW * 4); // using memcpy directly
     SDL_memcpy(pixels, dstFb, kVitaH * texPitch);
     SDL_UnlockTexture(g_texture);
 

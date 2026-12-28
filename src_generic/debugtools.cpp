@@ -8,6 +8,8 @@
 
 #include "simplex.h"
 
+extern uint64_t g_game_frame;
+
 struct c3dColor_t {
 	uint8_t r, g, b, a;
 };
@@ -191,6 +193,12 @@ void R_SetDebugColor(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 }
 
 void R_AppendDebugText(const char* text) {
+	static uint64_t lastFrame;
+	if (g_game_frame != lastFrame) {
+		g_debugText.clear();
+		lastFrame = g_game_frame;
+	}
+
     if (!text || !text[0])
         return;
     g_debugText.append(text);
@@ -259,7 +267,7 @@ void R_RenderDebug() {
         c3dPoint_t origin{0, 0};
         c3dColor_t color{255, 255, 255, 255};
         RB_DrawText(g_debugText.c_str(), &origin, 1.0f, &color, ALIGN_LEFT);
-        g_debugText.clear();
+        //g_debugText.clear();
     }
 }
 
