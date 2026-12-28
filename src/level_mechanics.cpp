@@ -949,8 +949,8 @@ void LevelMechanics::moveForward() {
                         ? gWorld.units[static_cast<size_t>(gWorld.units[0].n)]
                         : gWorld.units[0];
     const size_t yaw = static_cast<size_t>(((gWorld.camYaw % 360) + 360) % 360);
-    p.b[0] = -CollisionPhysics::sin360[yaw];
-    p.b[1] = -CollisionPhysics::cos360[yaw];
+    p.b[0] += -CollisionPhysics::sin360[yaw]; //karin: change to +=, accum movement
+    p.b[1] += -CollisionPhysics::cos360[yaw]; //karin: change to +=, accum movement
     gWorld.isWalking = true;
 }
 
@@ -960,8 +960,8 @@ void LevelMechanics::moveBackward() {
                         ? gWorld.units[static_cast<size_t>(gWorld.units[0].n)]
                         : gWorld.units[0];
     const size_t yaw = static_cast<size_t>(((gWorld.camYaw % 360) + 360) % 360);
-    p.b[0] = CollisionPhysics::sin360[yaw];
-    p.b[1] = CollisionPhysics::cos360[yaw];
+    p.b[0] += CollisionPhysics::sin360[yaw]; //karin: change to +=, accum movement
+    p.b[1] += CollisionPhysics::cos360[yaw]; //karin: change to +=, accum movement
     gWorld.isWalking = true;
 }
 
@@ -971,8 +971,8 @@ void LevelMechanics::strafeLeft() {
                         ? gWorld.units[static_cast<size_t>(gWorld.units[0].n)]
                         : gWorld.units[0];
     const size_t yaw = static_cast<size_t>(((gWorld.camYaw % 360) + 360) % 360);
-    p.b[0] = CollisionPhysics::cos360[yaw];
-    p.b[1] = -CollisionPhysics::sin360[yaw];
+    p.b[0] += CollisionPhysics::cos360[yaw]; //karin: change to +=, accum movement
+    p.b[1] += -CollisionPhysics::sin360[yaw]; //karin: change to +=, accum movement
     gWorld.isWalking = true;
 }
 
@@ -982,8 +982,8 @@ void LevelMechanics::strafeRight() {
                         ? gWorld.units[static_cast<size_t>(gWorld.units[0].n)]
                         : gWorld.units[0];
     const size_t yaw = static_cast<size_t>(((gWorld.camYaw % 360) + 360) % 360);
-    p.b[0] = -CollisionPhysics::cos360[yaw];
-    p.b[1] = CollisionPhysics::sin360[yaw];
+    p.b[0] += -CollisionPhysics::cos360[yaw]; //karin: change to +=, accum movement
+    p.b[1] += CollisionPhysics::sin360[yaw]; //karin: change to +=, accum movement
     gWorld.isWalking = true;
 }
 
