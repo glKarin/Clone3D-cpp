@@ -64,10 +64,11 @@ void writeLogV(const char* path, const char* fmt, va_list ap) {
 }
 
 void audioThreadEntry(void *userdata, Uint8 *stream, int len) {
-    int bufIdx = 0;
-    int32_t accum[kAudioBlockFrames * 2];
+    static int bufIdx = 0;
+    static int32_t accum[kAudioBlockFrames * 2];
+    constexpr int kAudioBlockFrames2 = kAudioBlockFrames * 2;
 
-    while (g_audioRunning.load()) {
+    if (g_audioRunning.load()) {
         std::memset(accum, 0, sizeof(accum));
         const int vol = g_audioVol.load();
 
@@ -75,7 +76,7 @@ void audioThreadEntry(void *userdata, Uint8 *stream, int len) {
             Voice& voice = g_voices[v];
             if (!voice.active || !voice.pcm || voice.sampleCount < 2) continue;
 
-            for (int i = 0; i < kAudioBlockFrames * 2; i += 2) {
+            for (int i = 0; i < kAudioBlockFrames2; i += 2) {
                 if (voice.pos + 1 >= voice.sampleCount) {
                     if (voice.loopsRemaining > 1) {
                         --voice.loopsRemaining;
@@ -95,11 +96,13 @@ void audioThreadEntry(void *userdata, Uint8 *stream, int len) {
         c3d::MidiSynth::instance().mixStereo48k(accum, kAudioBlockFrames, vol);
 
         int16_t* out = g_mixBuf[bufIdx];
-        for (int i = 0; i < kAudioBlockFrames * 2; ++i) {
+        for (int i = 0; i < kAudioBlockFrames2; ++i) {
             out[i] = static_cast<int16_t>(std::clamp<int32_t>(accum[i], -32768, 32767));
         }
 
-        memcpy(stream, out, len);
+        memcpy(stream, out, kAudioBlockFrames2);
+        memset(stream + kAudioBlockFrames2, 0, len - kAudioBlockFrames2);
+
         bufIdx ^= 1;
     }
 }
@@ -174,7 +177,7 @@ bool init() {
 	desired.channels = 2;
 	desired.callback = audioThreadEntry;
 
-    g_audioDevice = SDL_OpenAudioDevice(NULL, SDL_FALSE, &desired, &obtained, SDL_AUDIO_ALLOW_ANY_CHANGE);
+    g_audioDevice = SDL_OpenAudioDevice(NULL, SDL_FALSE, &desired, &obtained, 0);
     if (g_audioDevice == 0)
     {
         audioLog("audio: init failed");
@@ -182,6 +185,7 @@ bool init() {
         return true;
     }
 
+    SDL_PauseAudioDevice(g_audioDevice, 0);
     g_audioRunning.store(true);
     return true;
 }
