@@ -376,14 +376,14 @@ void Game::platformKey(int code, bool down) {
     }
 
     if (code == 48) {
-#if 1 //karin: keep 0 to change weapons
-        if (gWorld.activeDoorTrigger == -1) {
-            CombatWorld::cycleWeapon(1);
-        } else
-#endif
         if (gWorld.activeDoorTrigger != -1) {
             MenuUI::handleBack();
         } else {
+#if 1 //karin: keep 0 to change weapons, like mobile
+			if (gWorld.activeButtonTrigger == 0) {
+				CombatWorld::cycleWeapon(1);
+			}
+#endif
             LevelMechanics::interactOrToggleVehicle();
         }
         return;
