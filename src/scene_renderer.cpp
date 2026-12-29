@@ -760,15 +760,15 @@ void SceneRenderer3D::drawFirstPersonWeapon() {
     int32_t xRatio = kWeaponPos[static_cast<size_t>(w << 1)] + gWorld.weaponBobX;
     int32_t yRatio = kWeaponPos[static_cast<size_t>((w << 1) + 1)] + gWorld.weaponBobY;
 
-    if (w == 1 && gWorld.weaponFlashFrame != 0 && !gWorld.weaponPixels[5].empty()) w = 5;
-    if (w == 2) {
-        int32_t alt = kWeaponReloadVariant[static_cast<size_t>(gWorld.weaponAnimFrame)];
-        if (!gWorld.weaponPixels[static_cast<size_t>(w + alt)].empty()) w += alt;
-        xRatio = kWeaponReloadPos[static_cast<size_t>(gWorld.weaponAnimFrame << 1)];
-        yRatio = kWeaponReloadPos[static_cast<size_t>((gWorld.weaponAnimFrame << 1) + 1)];
+    if (gWorld.activeWeapon == 1 && gWorld.weaponFlashFrame != 0 && !gWorld.weaponPixels[5].empty()) w = 5; //karin: use gWorld.activeWeapon, w is modified
+    if (gWorld.activeWeapon == 2) { //karin: use gWorld.activeWeapon, w is modified
+        int32_t alt = /*kWeaponReloadVariant //karin: use wrong array */kWeaponReloadFrames[static_cast<size_t>(gWorld.weaponAnimFrame)];
+        if (!gWorld.weaponPixels[static_cast<size_t>(alt)].empty()) w = alt;
+        // xRatio = kWeaponReloadPos[static_cast<size_t>(gWorld.weaponAnimFrame << 1)]; //karin: wrong
+        // yRatio = kWeaponReloadPos[static_cast<size_t>((gWorld.weaponAnimFrame << 1) + 1)]; //karin: wrong
     }
-    if (w == 3 && gWorld.weaponFlashFrame != 0 && !gWorld.weaponPixels[7].empty()) w = 7;
-    if (w == 6) {
+    if (gWorld.activeWeapon == 3 && gWorld.weaponFlashFrame != 0 && !gWorld.weaponPixels[7].empty()) w = 7; //karin: use gWorld.activeWeapon, w is modified
+    if (gWorld.activeWeapon == 6) { //karin: use gWorld.activeWeapon, w is modified
         int32_t alt = kWeaponReloadVariant[static_cast<size_t>(gWorld.weaponAnimFrame)];
         w += alt;
         xRatio = kWeaponReloadPos[static_cast<size_t>(gWorld.weaponAnimFrame << 1)];
