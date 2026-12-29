@@ -716,12 +716,12 @@ void CombatWorld::playerFire() {
         addWeaponSpread(gWorld.units[0]);
 
         int32_t params[6]{
-            (wId == 4) ? 1 : 0,
-            gWorld.units[0].C,
-            (shooter->o << 8) | kProjSpeedShift[static_cast<size_t>(wId)],
-            kProjLife[static_cast<size_t>(wId)],
-            (static_cast<int32_t>(kProjDamage[static_cast<size_t>(wId)]) << 8) | (wId == 5 ? 4 : 3),
-            (gWorld.camPitch << 16) | static_cast<uint16_t>(gWorld.camYaw)
+            (wId == 4) ? 1 : 0, // 0
+            gWorld.units[0].C, // 1
+            (shooter->o << 8) | kProjSpeedShift[static_cast<size_t>(wId)], // 2
+            kProjLife[static_cast<size_t>(wId)], // 3
+            (static_cast<int32_t>(kProjDamage[static_cast<size_t>(wId)]) << 8) | (wId == 5 ? 4 : 3), // 4
+            (gWorld.camPitch << 16) | static_cast<uint16_t>(gWorld.camYaw) // 5
         };
         CollisionPhysics::spawnProjectile(gWorld.camPos.data(), dir, params);
         if (wId == 2) {
@@ -801,8 +801,8 @@ void CombatWorld::turretFire(MeshSegment& seg, int32_t pitch, int32_t yaw, int32
 }
 
 void CombatWorld::cycleWeapon(int32_t dir) {
-    for (int step = 1; step <= 7; ++step) {
-        int32_t cand = (gWorld.activeWeapon + dir * step + 7) % 7;
+    for (int step = 1; step <= WP_NUM_WEAPONS; ++step) { //karin: 7, max weapon is 4
+        int32_t cand = (gWorld.activeWeapon + dir * step + WP_NUM_WEAPONS) % WP_NUM_WEAPONS; //karin: 7, max weapon is 4
         if (cand >= 1 && cand <= 6 && gWorld.weaponsOwned[static_cast<size_t>(cand)] != 0) {
             gWorld.pendingWeapon = cand;
             gWorld.weaponDrawShift = 8;
@@ -812,14 +812,11 @@ void CombatWorld::cycleWeapon(int32_t dir) {
 }
 
 //karin: select weapon directly
-void CombatWorld::selectWeapon(int32_t index) {
-    for (int step = 1; step <= 7; ++step) {
-        int32_t cand = index % 7;
-        if (cand >= 1 && cand <= 6 && gWorld.weaponsOwned[static_cast<size_t>(cand)] != 0) {
-            gWorld.pendingWeapon = cand;
-            gWorld.weaponDrawShift = 8;
-            return;
-        }
+void CombatWorld::ChangeWeapon(int32_t index) {
+    int32_t cand = index % WP_NUM_WEAPONS;
+    if (cand >= 1 && cand <= 6 && gWorld.weaponsOwned[static_cast<size_t>(cand)] != 0) {
+        gWorld.pendingWeapon = cand;
+        gWorld.weaponDrawShift = 8;
     }
 }
 //karin: select weapon directly
