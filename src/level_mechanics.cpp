@@ -685,9 +685,11 @@ bool LevelMechanics::completeLevel() {
         gWorld.levelScores[static_cast<size_t>(gWorld.currentLevel - 1)] = gWorld.currentLevelScore;
     }
     ++gWorld.currentLevel;
+#if 0 //karin: not skip level 6 and 7
     if (gWorld.currentLevel == 6 || gWorld.currentLevel == 7) {
         gWorld.currentLevel = 8;
     }
+#endif
     if (gWorld.unlockedLevel < gWorld.currentLevel) {
         gWorld.unlockedLevel = gWorld.currentLevel;
     }
