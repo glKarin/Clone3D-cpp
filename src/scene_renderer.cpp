@@ -481,6 +481,7 @@ void SceneRenderer3D::renderSectorEntities(const std::array<std::array<int32_t, 
         bool isAlpha = false;
         bool backfaceCull = false;
         int32_t unitIdx = 0;
+        MeshSegment tmp{}; //karin: DONT using temp vector data address
 
         if (code >= projBase) {
             int32_t pIdx = code - projBase;
@@ -490,7 +491,6 @@ void SceneRenderer3D::renderSectorEntities(const std::array<std::array<int32_t, 
                     SoftwareRasterizer::drawBillboardSprite(-proj[9] - 2000, proj[0], proj[1], proj[2], clipPlanes);
                     continue;
                 }
-                MeshSegment tmp{};
                 int32_t objId = -proj[9] - 2000;
                 if (objId > 58) objId -= 49;
                 tmp.t = static_cast<int8_t>(objId);
@@ -509,7 +509,6 @@ void SceneRenderer3D::renderSectorEntities(const std::array<std::array<int32_t, 
                 SoftwareRasterizer::drawParticle(proj.data(), clipPlanes);
                 continue;
             } else {
-                MeshSegment tmp{};
                 tmp.t = static_cast<int8_t>(56 + proj[9]);
                 tmp.b = gWorld.wallSprites[static_cast<size_t>(tmp.t)].b;
                 tmp.a = gWorld.wallSprites[static_cast<size_t>(tmp.t)].a;
