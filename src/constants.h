@@ -4,12 +4,13 @@
 namespace c3d {
 // gWorld::commandMode
 enum c3dSquadCommand_t {
-	SC_0 = 0,
-	SC_1 = 1,
-	SC_2 = 2,
+	SC_1 = 0,
+	SC_2 = 1,
+	SC_3 = 2,
 };
 
 #define C3D_CHAR_KEYCODE(x) ((int)((char)(#x[0])))
+#define C3D_CHAR_KEYCODE2(x) ((int)(x))
 #define ENUM_c3dCharKeyCode(name, x) KEY_##name = C3D_CHAR_KEYCODE(x)
 enum c3dKeyCode_t {
 	KEY_UP = -1,

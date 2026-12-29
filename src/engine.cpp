@@ -401,6 +401,18 @@ void Game::platformKey(int code, bool down) {
         case C3D_CHAR_KEYCODE(r):
 			CombatWorld::WeaponReload();
             return;
+        case C3D_CHAR_KEYCODE(^):
+            gWorld.commandMode = SC_1;
+			LevelMechanics::issueSquadCommand(gWorld.commandMode);
+            return;
+        case C3D_CHAR_KEYCODE(&):
+            gWorld.commandMode = SC_2;
+			LevelMechanics::issueSquadCommand(gWorld.commandMode);
+            return;
+        case C3D_CHAR_KEYCODE2('('):
+            gWorld.commandMode = SC_3;
+			LevelMechanics::issueSquadCommand(gWorld.commandMode);
+            return;
         default:
             break;
     }

@@ -110,6 +110,9 @@ const Binding kPad[] = {
     {SDLK_3, Action::Weapon3, Action::Count},
     {SDLK_4, Action::Weapon4, Action::Count},
     {SDLK_r, Action::WeaponReload, Action::Count},
+    {SDLK_5, Action::Command1, Action::Count},
+    {SDLK_6, Action::Command2, Action::Count},
+    {SDLK_7, Action::Command3, Action::Count},
 };
 constexpr int KPadSize = int(sizeof(kPad) / sizeof(kPad[0]));
 
@@ -156,6 +159,9 @@ int translate(Action a, Context ctx) {
             case Action::Weapon3: return C3D_CHAR_KEYCODE(%);
             case Action::Weapon4: return C3D_CHAR_KEYCODE($);
             case Action::WeaponReload: return C3D_CHAR_KEYCODE(r);
+            case Action::Command1: return C3D_CHAR_KEYCODE(^);
+            case Action::Command2: return C3D_CHAR_KEYCODE(&);
+            case Action::Command3: return C3D_CHAR_KEYCODE2('(');
             default: return 0;
         }
     }
