@@ -22,6 +22,7 @@ namespace {
 constexpr int kVitaW = 960;
 constexpr int kVitaH = 544;
 constexpr const char* kConfigPath = "data/Clone3D/display.cfg";
+constexpr int kVitaWx4 = kVitaW * 4;
 
 const int kFpsChoices[] = {0, 30, 60, -1};
 constexpr int kFpsCount = static_cast<int>(sizeof(kFpsChoices) / sizeof(kFpsChoices[0]));
@@ -230,8 +231,15 @@ void present(const c3d::Surface& s) {
         return;
     }
 
-    assert(texPitch == kVitaW * 4); // using memcpy directly
-    SDL_memcpy(pixels, dstFb, kVitaH * texPitch);
+    if(texPitch == kVitaWx4) // using memcpy directly
+        SDL_memcpy(pixels, dstFb, kVitaH * texPitch);
+    else // copy per line
+    {
+        for (int y = 0; y < kVitaH; ++y)
+        {
+            SDL_memcpy(((char *)pixels) + y * texPitch, ((char *)dstFb) + y * kVitaWx4, kVitaWx4);
+        }
+    }
     SDL_UnlockTexture(g_texture);
 
 #if 0
