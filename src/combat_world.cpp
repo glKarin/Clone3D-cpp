@@ -8,6 +8,8 @@
 #include <array>
 #include <cstdlib>
 
+#include "constants.h"
+
 namespace c3d {
 
 namespace {
@@ -692,6 +694,42 @@ bool CombatWorld::consumeAmmo() {
     --gWorld.clipAmmo[w];
     return true;
 }
+
+//karin: weapon reload manually
+void CombatWorld::WeaponReload() {
+    if (gWorld.units.empty()) return;
+    auto &localPlayer = gWorld.units[0];
+    if (gWorld.activeWeapon == 0 && localPlayer.n == -1) return;
+    if (gWorld.weaponAnimFrame == 0 && gWorld.weaponDrawShift == 0 && gWorld.weaponFlashFrame == 0)
+    {
+        if (localPlayer.n == -1)
+        {
+            if (gWorld.activeWeapon == 0) return;
+            size_t w = static_cast<size_t>(gWorld.activeWeapon);
+            if (gWorld.reserveAmmo[w] == 0) return; // no ammos
+            if (gWorld.clipAmmo[w] < kClipCapacity[w]) { // if clip ammo < clip size
+                auto remainAmmo = gWorld.clipAmmo[w];
+                if (kClipCapacity[w] > gWorld.reserveAmmo[w]) { //!!!int8_t!!!
+                    int completedAmmo = kClipCapacity[w] - gWorld.reserveAmmo[w];
+                    if (completedAmmo > remainAmmo) {
+                        completedAmmo = remainAmmo;
+                        remainAmmo = 0;
+                    } else if (completedAmmo < remainAmmo) {
+                        remainAmmo -= completedAmmo;
+                    }
+                    gWorld.clipAmmo[w] = gWorld.reserveAmmo[w] + completedAmmo;
+                    gWorld.reserveAmmo[w] = remainAmmo;
+                } else {
+                    gWorld.reserveAmmo[w] = static_cast<int8_t>(gWorld.reserveAmmo[w] - kClipCapacity[w]);
+                    gWorld.clipAmmo[w] = static_cast<int8_t>(kClipCapacity[w]);
+                    gWorld.reserveAmmo[w] += remainAmmo;
+                }
+                gWorld.weaponFlashFrame = 20;
+            }
+        }
+    }
+}
+//karin: weapon reload manually
 
 void CombatWorld::playerFire() {
     if (gWorld.units.empty()) return;

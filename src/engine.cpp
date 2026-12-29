@@ -382,22 +382,25 @@ void Game::platformKey(int code, bool down) {
     {
         case C3D_CHAR_KEYCODE([):
 			CombatWorld::cycleWeapon(-1);
-            break;
+            return;
         case C3D_CHAR_KEYCODE(]):
 			CombatWorld::cycleWeapon(1);
-            break;
+            return;
         case C3D_CHAR_KEYCODE(!):
-			CombatWorld::selectWeapon(WP_PISTOL);
-            break;
+			CombatWorld::ChangeWeapon(WP_PISTOL);
+            return;
         case C3D_CHAR_KEYCODE(@):
-			CombatWorld::selectWeapon(WP_SHOTGUN);
-            break;
+			CombatWorld::ChangeWeapon(WP_SHOTGUN);
+            return;
         case C3D_CHAR_KEYCODE(%):
-			CombatWorld::selectWeapon(WP_MACHINEGUN);
-            break;
+			CombatWorld::ChangeWeapon(WP_MACHINEGUN);
+            return;
         case C3D_CHAR_KEYCODE($):
-			CombatWorld::selectWeapon(WP_ROCKETLAUNCHER);
-            break;
+			CombatWorld::ChangeWeapon(WP_ROCKETLAUNCHER);
+            return;
+        case C3D_CHAR_KEYCODE(r):
+			CombatWorld::WeaponReload();
+            return;
         default:
             break;
     }

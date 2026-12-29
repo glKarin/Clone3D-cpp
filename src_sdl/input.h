@@ -35,6 +35,7 @@ enum class Action {
     Weapon2,
     Weapon3,
     Weapon4,
+    WeaponReload,
 
     M_Left,
     M_Right,

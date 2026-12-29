@@ -72,7 +72,7 @@ enum c3dWeapon_t {
 	WP_SHOTGUN = 2,
 	WP_MACHINEGUN = 3,
 	WP_ROCKETLAUNCHER = 4,
-	WP_MAX_HUMAN_WEAPON = 4,
+	WP_NUM_WEAPONS = 5,
 };
 
 constexpr int C3D_LEVEL_FIRST = 1;

@@ -94,12 +94,12 @@ const Binding kPad[] = {
     {SDLK_RETURN, Action::Fire, Action::M_Ok},
     {SDLK_KP_ENTER, Action::Fire, Action::M_LeftSoft},
     {SDLK_KP_5, Action::Fire, Action::M_Num5},
-    {SDLK_r, Action::CycleWeapon, Action::M_Num0}, {SDLK_KP_0, Action::CycleWeapon, Action::M_Num0},
+    {SDLK_TAB, Action::CycleWeapon, Action::M_Num0}, {SDLK_KP_0, Action::CycleWeapon, Action::M_Num0},
     {SDLK_z, Action::AltLeft, Action::M_Num4},
     {SDLK_c, Action::AltRight, Action::M_Num6},
     {SDLK_q, Action::LookDown, Action::M_Num7}, {SDLK_KP_7, Action::LookDown, Action::M_Num7},
     {SDLK_e, Action::LookUp, Action::M_Num9}, {SDLK_KP_9, Action::LookUp, Action::M_Num9},
-    {SDLK_TAB, Action::Command, Action::M_Star}, {SDLK_KP_MULTIPLY, Action::Command, Action::M_Star},
+    {SDLK_BACKQUOTE, Action::Command, Action::M_Star}, {SDLK_KP_MULTIPLY, Action::Command, Action::M_Star},
     {SDLK_PAUSE, Action::Pause, Action::M_Pound}, {SDLK_ESCAPE, Action::Pause, Action::M_RightSoft},
     {SDLK_BACKSPACE, Action::Back, Action::M_Pound},
 
@@ -109,6 +109,7 @@ const Binding kPad[] = {
     {SDLK_2, Action::Weapon2, Action::Count},
     {SDLK_3, Action::Weapon3, Action::Count},
     {SDLK_4, Action::Weapon4, Action::Count},
+    {SDLK_r, Action::WeaponReload, Action::Count},
 };
 constexpr int KPadSize = int(sizeof(kPad) / sizeof(kPad[0]));
 
@@ -154,6 +155,7 @@ int translate(Action a, Context ctx) {
             case Action::Weapon2: return C3D_CHAR_KEYCODE(@);
             case Action::Weapon3: return C3D_CHAR_KEYCODE(%);
             case Action::Weapon4: return C3D_CHAR_KEYCODE($);
+            case Action::WeaponReload: return C3D_CHAR_KEYCODE(r);
             default: return 0;
         }
     }
