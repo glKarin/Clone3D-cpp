@@ -811,6 +811,19 @@ void CombatWorld::cycleWeapon(int32_t dir) {
     }
 }
 
+//karin: select weapon directly
+void CombatWorld::selectWeapon(int32_t index) {
+    for (int step = 1; step <= 7; ++step) {
+        int32_t cand = index % 7;
+        if (cand >= 1 && cand <= 6 && gWorld.weaponsOwned[static_cast<size_t>(cand)] != 0) {
+            gWorld.pendingWeapon = cand;
+            gWorld.weaponDrawShift = 8;
+            return;
+        }
+    }
+}
+//karin: select weapon directly
+
 void CombatWorld::collectItem(MeshSegment& item) {
     item.u = false;
     int32_t slot = item.t - 51;

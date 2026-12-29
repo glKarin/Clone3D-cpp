@@ -27,6 +27,7 @@ public:
     static void turretFire(MeshSegment& seg, int32_t pitch, int32_t yaw, int32_t sector); // f.a(h, int, int, int)
     static void cycleWeapon(int32_t dir);
     static void collectItem(MeshSegment& item); // f.a(h)
+    static void selectWeapon(int32_t index);//karin: select weapon directly
 
     // Particles & debris
     static void spawnBlood(int32_t x, int32_t y, int32_t z, int32_t sector);   // f.a(int,int,int,int)
