@@ -12,6 +12,8 @@
 #include "display.h"
 #include "platform_sdl.h"
 
+#include "constants.h"
+
 extern c3d::Game* g_game;
 
 extern void R_AppendDebugText(const char* text);
@@ -98,8 +100,15 @@ const Binding kPad[] = {
     {SDLK_q, Action::LookDown, Action::M_Num7}, {SDLK_KP_7, Action::LookDown, Action::M_Num7},
     {SDLK_e, Action::LookUp, Action::M_Num9}, {SDLK_KP_9, Action::LookUp, Action::M_Num9},
     {SDLK_TAB, Action::Command, Action::M_Star}, {SDLK_KP_MULTIPLY, Action::Command, Action::M_Star},
-    {SDLK_PAUSE, Action::Pause, Action::M_Pound}, {SDLK_ESCAPE, Action::Pause, Action::M_Pound},
-    {SDLK_BACKSPACE, Action::Back, Action::M_RightSoft},
+    {SDLK_PAUSE, Action::Pause, Action::M_Pound}, {SDLK_ESCAPE, Action::Pause, Action::M_RightSoft},
+    {SDLK_BACKSPACE, Action::Back, Action::M_Pound},
+
+    {SDLK_LEFTBRACKET, Action::PrevWeapon, Action::Count},
+    {SDLK_RIGHTBRACKET, Action::NextWeapon, Action::Count},
+    {SDLK_1, Action::Weapon1, Action::Count},
+    {SDLK_2, Action::Weapon2, Action::Count},
+    {SDLK_3, Action::Weapon3, Action::Count},
+    {SDLK_4, Action::Weapon4, Action::Count},
 };
 constexpr int KPadSize = int(sizeof(kPad) / sizeof(kPad[0]));
 
@@ -139,6 +148,12 @@ int translate(Action a, Context ctx) {
             case Action::Command: return kKeyActionCommand;
             case Action::Pause: return kKeyMenuPause;
             case Action::Back: return kSoftRight;
+
+            case Action::PrevWeapon: return C3D_CHAR_KEYCODE([);
+            case Action::Weapon1: return C3D_CHAR_KEYCODE(!);
+            case Action::Weapon2: return C3D_CHAR_KEYCODE(@);
+            case Action::Weapon3: return C3D_CHAR_KEYCODE(%);
+            case Action::Weapon4: return C3D_CHAR_KEYCODE($);
             default: return 0;
         }
     }
@@ -362,7 +377,7 @@ inline void IN_HandleMouseWheel(const SDL_Event *e) {
         IN_ADD_DEBUG_TEXT("Wheel: %d", dy);
         if (Com_InGame())
         {
-            click_single(Action::CycleWeapon);
+            click_single(dy > 0 ? Action::PrevWeapon : Action::NextWeapon);
         }
         else
         {

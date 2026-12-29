@@ -27,6 +27,8 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "constants.h"
+
 namespace c3d {
 
 namespace {
@@ -374,6 +376,32 @@ void Game::platformKey(int code, bool down) {
         gWorld.squadMenuOpen = !gWorld.squadMenuOpen;
         return;
     }
+
+    //karin: qwerty keyboard
+    switch (code)
+    {
+        case C3D_CHAR_KEYCODE([):
+			CombatWorld::cycleWeapon(-1);
+            break;
+        case C3D_CHAR_KEYCODE(]):
+			CombatWorld::cycleWeapon(1);
+            break;
+        case C3D_CHAR_KEYCODE(!):
+			CombatWorld::selectWeapon(WP_PISTOL);
+            break;
+        case C3D_CHAR_KEYCODE(@):
+			CombatWorld::selectWeapon(WP_SHOTGUN);
+            break;
+        case C3D_CHAR_KEYCODE(%):
+			CombatWorld::selectWeapon(WP_MACHINEGUN);
+            break;
+        case C3D_CHAR_KEYCODE($):
+			CombatWorld::selectWeapon(WP_ROCKETLAUNCHER);
+            break;
+        default:
+            break;
+    }
+    //karin: qwerty keyboard
 
     if (code == 48) {
         if (gWorld.activeDoorTrigger != -1) {
