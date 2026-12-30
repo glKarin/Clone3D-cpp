@@ -40,7 +40,7 @@ input::Context currentContext() {
 #include "../src_diii4a/sys_android.cpp"
 #endif
 
-constexpr int TARGET_FPS = 16; // 16FPS
+constexpr int TARGET_FPS = 13; // FPS, 77ms tick
 constexpr double FRAME_DELAY_SECOND = 1.0 / (double)TARGET_FPS;
 
 class c3dFixedTick
