@@ -755,6 +755,10 @@ void SceneRenderer3D::drawRleBipSprite(uint32_t* fb, int32_t texIdx, int32_t xRa
 }
 
 void SceneRenderer3D::drawFirstPersonWeapon() {
+	//karin: don't draw weapon if in turret or vehicle
+	if(gWorld.activeDoorTrigger != -1 || gWorld.playerVehicleTicks != 0)
+		return;
+	//karin: don't draw weapon if in turret
     int32_t w = gWorld.activeWeapon;
     if (w == 0) return;
     int32_t xRatio = kWeaponPos[static_cast<size_t>(w << 1)] + gWorld.weaponBobX;
