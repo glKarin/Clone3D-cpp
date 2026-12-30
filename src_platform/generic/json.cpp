@@ -30,6 +30,9 @@ bool c3d::Json::Open(const char *filePath)
 	ASSERT_JSON_IS_NULL(return false);
 
 	std::fstream ifs(filePath, std::ios::in);
+	if (!ifs.is_open())
+		return false;
+
 	ifs.seekg(0, std::ios::end);
 	auto length = ifs.tellg();
 	ifs.seekg(0, std::ios::beg);

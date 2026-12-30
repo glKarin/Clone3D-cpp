@@ -5,6 +5,7 @@
 #include "net_sys.h"
 #include "platform_sys.h"
 #include "settings.h"
+#include "ch.h"
 
 #include <SDL.h>
 
@@ -85,6 +86,12 @@ private:
 };
 
 int SDL_main(int argc, char *argv[]) {
+#if REDIRECT_STDOUT
+	setvbuf(stdout, NULL, _IONBF, 0);
+	setvbuf(stderr, NULL, _IONBF, 0);
+#endif
+
+	ch::Sys_cdApp();
 
 	c3d::Com_Init(argc, argv);
     platform::init();

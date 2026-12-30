@@ -57,7 +57,8 @@ namespace
     void Com_ReadSettings()
     {
         c3d::Json json;
-        json.Open(Com_GetSettingFilePath().c_str());
+        if (!json.Open(Com_GetSettingFilePath().c_str()))
+            return;
 
         auto meta = json.Read("meta");
         if (!meta)

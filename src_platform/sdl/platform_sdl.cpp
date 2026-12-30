@@ -13,7 +13,6 @@
 #include <cstring>
 #include <filesystem>
 
-#include "ch.h"
 
 namespace platform {
 namespace {
@@ -135,12 +134,6 @@ bool hasGameData() {
 
 bool init() {
     SDL_Init(SDL_INIT_AUDIO | SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_TIMER);
-#if REDIRECT_STDOUT
-    setvbuf(stdout, NULL, _IONBF, 0);
-    setvbuf(stderr, NULL, _IONBF, 0);
-#endif
-
-    ch::Sys_cdApp();
 
     std::filesystem::create_directories("data"/*, 0777*/);
     std::filesystem::create_directories(kBaseDir/*, 0777*/);
