@@ -914,16 +914,16 @@ void CombatWorld::updateWeaponTimers() {
 }
 
 void CombatWorld::updateLevel9Anomaly() {
+	//karin: skip if fan stop rotating
+	if(gWorld.levelSubMode == 0)
+		return;
+	//karin: skip if fan stop rotating
     for (auto& seg : gWorld.meshSegments) {
         if (seg.t == 29) {
             seg.p += gWorld.levelSubMode;
             if (seg.p > 359) seg.p -= 360;
         }
     }
-	//karin: skip if fan stop rotating
-	if(gWorld.levelSubMode == 0)
-		return;
-	//karin: skip if fan stop rotating
     for (auto& u : gWorld.units) {
         if (!u.l && u.z > 111411200 && u.z < 0x7D00000 && u.x > -137625600 && u.x < 275251200) {
             int32_t dx = (u.x >> 16) - 1800;
