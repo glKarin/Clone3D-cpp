@@ -112,7 +112,11 @@ struct WorldState {
     int8_t debrisCounterB = 0;   // f.aB
     bool autoAimDisabled = false;// f.ai
     int32_t playerScore = 0;     // r.b(int) accumulator
+#ifdef _CHEATS //karin: cheats default enabled if debug
+    bool godMode = true;        // v.l
+#else
     bool godMode = false;        // v.l
+#endif
     void (*onPlayerHurt)(int32_t dmg) = nullptr; // r.q() hook
     void (*onWeaponSound)(int32_t weaponId) = nullptr; // r.i(int) hook
 

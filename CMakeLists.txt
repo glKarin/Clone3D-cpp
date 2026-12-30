@@ -84,6 +84,10 @@ endif()
 
 set(CMAKE_CXX_STANDARD "17")
 
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_definitions(-D_CHEATS)
+endif()
+
 if(VITA)
     set(Sources ${Sources} ${Sources_vita})
     set(Includes ${Includes} "src_vita")

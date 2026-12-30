@@ -199,8 +199,13 @@ int32_t MenuUI::scrollOffset_ = 0;
 int16_t MenuUI::visibleRows_ = 0;
 int16_t MenuUI::titleStrIdx_ = -1;
 bool MenuUI::isTextScreen_ = false;
+#ifdef _CHEATS //karin: cheats default enabled if debug
+bool MenuUI::cheatLevelsUnlocked_ = true;
+bool MenuUI::cheatFlagJ_ = true;
+#else
 bool MenuUI::cheatLevelsUnlocked_ = false;
 bool MenuUI::cheatFlagJ_ = false;
+#endif
 int8_t MenuUI::repeatDelay_ = 0;
 bool MenuUI::showLoading_ = false;
 int8_t MenuUI::loadingPct_ = 0;
