@@ -29,31 +29,36 @@ set(Sources
     "src/menu_ui.cpp"
     "src/loc.cpp"
     "third_party/stb/stb_image_impl.cpp"
-    "src_generic/debugtools.cpp"
+    "third_party/cJSON/cJSON.c"
+    "src_platform/generic/debugtools.cpp"
+    "src_platform/generic/cvar.cpp"
+    "src_platform/generic/settings.cpp"
+    "src_platform/generic/json.cpp"
 )
 
 set(Sources_vita
-        "src_vita/main.cpp"
-        "src_vita/platform_vita.cpp"
-        "src_vita/display_vita.cpp"
-        "src_vita/input_vita.cpp"
-        "src_vita/jar_unpack.cpp"
-        "src_vita/net_vita.cpp"
+        "src_platform/vita/main.cpp"
+        "src_platform/vita/platform_vita.cpp"
+        "src_platform/vita/display_vita.cpp"
+        "src_platform/vita/input_vita.cpp"
+        "src_platform/vita/jar_unpack.cpp"
+        "src_platform/vita/net_vita.cpp"
 )
 
 set(Sources_SDL
-        "src_sdl/main.cpp"
-        "src_sdl/platform_sdl.cpp"
-        "src_sdl/display_sdl.cpp"
-        "src_sdl/input_sdl.cpp"
-        "src_sdl/jar_unpack.cpp"
-        "src_sdl/net_sdl.cpp"
+        "src_platform/sdl/main.cpp"
+        "src_platform/sdl/platform_sdl.cpp"
+        "src_platform/sdl/display_sdl.cpp"
+        "src_platform/sdl/input_sdl.cpp"
+        "src_platform/sdl/jar_unpack.cpp"
+        "src_platform/sdl/net_sdl.cpp"
 )
 
 set(Includes
         "."
         "src"
         "src_generic"
+        "third_party"
         "third_party/stb"
 )
 
@@ -88,16 +93,15 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_definitions(-D_CHEATS)
 endif()
 
+set(Includes ${Includes} "src_platform" "src_platform/generic")
 if(VITA)
     set(Sources ${Sources} ${Sources_vita})
-    set(Includes ${Includes} "src_vita")
 elseif(DIII4A)
 	set(ANDROID_STL c++_static)
 	link_directories(.)
 	link_directories(../libs)
 	include_directories(../deplibs/SDL2/include)
     set(Sources ${Sources} ${Sources_SDL})
-    set(Includes ${Includes} "src_sdl")
 	add_definitions(-D_DIII4A)
 
     add_definitions(-D_SDL)
@@ -105,7 +109,6 @@ elseif(DIII4A)
 	set(Includes ${Includes} ../deplibs/SDL2/include)
 else()
     set(Sources ${Sources} ${Sources_SDL})
-    set(Includes ${Includes} "src_sdl")
 
     find_package(SDL2 REQUIRED)
     set(SDLx_LIBRARY ${SDL2_LIBRARIES})

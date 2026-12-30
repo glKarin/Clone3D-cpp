@@ -7,11 +7,7 @@
 #include "cutscene_engine.h"
 #include "invaders_minigame.h"
 #include "level_mechanics.h"
-#ifdef _SDL
-#include "net_sdl.h"
-#else
-#include "net_vita.h"
-#endif
+#include "net_sys.h"
 #include "resource_manager.h"
 #include "world_state.h"
 

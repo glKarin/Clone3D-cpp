@@ -1,7 +1,7 @@
 // audio.cpp - Port of Net Lizard class `x` (AudioPlayer) and WAV resampler.
 #include "audio.h"
 #include "midi_synth.h"
-#include "platform_sdl.h"
+#include "platform_sys.h"
 #include "resource_manager.h"
 
 #include <algorithm>

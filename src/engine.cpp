@@ -9,13 +9,8 @@
 #include "level_loader.h"
 #include "level_mechanics.h"
 #include "menu_ui.h"
-#ifdef _SDL
-#include "net_sdl.h"
-#include "platform_sdl.h"
-#else
-#include "net_vita.h"
-#include "platform_vita.h"
-#endif
+#include "net_sys.h"
+#include "platform_sys.h"
 #include "resource_manager.h"
 #include "scene_renderer.h"
 #include "unit_ai.h"
