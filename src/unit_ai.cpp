@@ -183,7 +183,7 @@ void UnitAI::updateDoorsAndTurrets() {
             default: {
                 if (visible) {
                     doors[i + 3] = 127;
-                    TransformVertex savedPos{};
+                    TransformVertex &savedPos = pFrom; //karin: form decompiling glomo-version jar
                     savedPos.j = watcher->x;
                     savedPos.k = watcher->y;
                     savedPos.l = watcher->z;
