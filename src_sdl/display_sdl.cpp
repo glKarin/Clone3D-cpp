@@ -16,13 +16,18 @@
 extern void Image_SavePNG(const char *path, const uint8_t *data, int width, int height);
 extern void Image_SaveTGA(const char *path, const uint8_t *data, int width, int height);
 
+#ifdef _DIII4A
+extern int screen_width;
+extern int screen_height;
+#endif
+
 namespace display {
 namespace {
 
-constexpr int kVitaW = 960;
-constexpr int kVitaH = 544;
+int kVitaW = 960;
+int kVitaH = 544;
+int kVitaWx4 = kVitaW * 4;
 constexpr const char* kConfigPath = "data/Clone3D/display.cfg";
-constexpr int kVitaWx4 = kVitaW * 4;
 
 const int kFpsChoices[] = {0, 30, 60, -1};
 constexpr int kFpsCount = static_cast<int>(sizeof(kFpsChoices) / sizeof(kFpsChoices[0]));
@@ -125,6 +130,11 @@ void R_GetWindowSize(int *w, int *h)
 }
 
 bool init() {
+#ifdef _DIII4A
+	kVitaW = screen_width;
+	kVitaH = screen_height;
+	kVitaWx4 = kVitaW * 4;
+#endif
     g_window = SDL_CreateWindow("Clone3D", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, kVitaW, kVitaH, SDL_WINDOW_SHOWN);
     g_renderer = SDL_CreateRenderer(g_window, -1, 0);
     g_texture = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, kVitaW, kVitaH);
@@ -133,8 +143,8 @@ bool init() {
     R_SetDebugDrawFunc(&debugDrawFunc);
 
     // CDRAM allocations must be aligned to 256 KB (0x40000).
-    constexpr int rawBytes = static_cast<int>(kVitaW) * static_cast<int>(kVitaH) * 4u;
-    constexpr int alignedBytes = (rawBytes + 0x3FFFFu) & ~0x3FFFFu;
+    int rawBytes = static_cast<int>(kVitaW) * static_cast<int>(kVitaH) * 4u;
+    int alignedBytes = (rawBytes + 0x3FFFFu) & ~0x3FFFFu;
 
     for (int i = 0; i < 2; ++i) {
         void* base = SDL_malloc(kVitaW * kVitaH * 4);
