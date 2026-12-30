@@ -8,6 +8,7 @@ namespace input {
 enum class Context {
     Gameplay,
     Menu,
+    MiniGameplay,
 };
 
 enum class Action {

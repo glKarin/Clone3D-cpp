@@ -68,7 +68,7 @@ void ShutdownGame() {
 
 void Sys_SyncState()
 {
-    int state = currentContext() == input::Context::Menu ? STATE_MENU : STATE_GAME;
+    int state = currentContext() == input::Context::Gameplay ? STATE_GAME : STATE_MENU;
     //if (setState)
     {
         static int prev_state = -1;

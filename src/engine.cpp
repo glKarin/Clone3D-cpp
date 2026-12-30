@@ -147,6 +147,15 @@ bool Game::isGameplay() const {
            !gWorld.minigameActive;
 }
 
+//karin: mini game is running
+bool Game::isMiniGameplay() const {
+    return phase_ == AppPhase::Active &&
+           levelLoaded_ &&
+           gWorld.uiShowMenu &&
+           gWorld.minigameActive;
+}
+//karin: mini game is running
+
 bool Game::launchLevel(int32_t levelNum, bool keepInventory, bool restartSame) {
     if (!activeInstance_) return false;
     Game& self = *activeInstance_;

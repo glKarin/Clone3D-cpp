@@ -23,7 +23,14 @@ void onKeyUp(int code) {
 }
 
 input::Context currentContext() {
-    if (g_game && g_game->isGameplay()) return input::Context::Gameplay;
+    if (g_game) {
+		if(g_game->isGameplay()) {
+			return input::Context::Gameplay;
+		}
+		else if(g_game->isMiniGameplay()) {
+			return input::Context::MiniGameplay;
+		}
+	}
     return input::Context::Menu;
 }
 

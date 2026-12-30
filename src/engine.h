@@ -28,6 +28,7 @@ public:
     void tick(int64_t dtUs);
     void render(Surface& s);
     bool isGameplay() const;
+    bool isMiniGameplay() const; //karin: mini game is running
 
     static bool launchLevel(int32_t levelNum, bool keepInventory, bool restartSame);
 

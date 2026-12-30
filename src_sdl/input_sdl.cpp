@@ -87,8 +87,8 @@ const Binding kPad[] = {
     {SDLK_RIGHT, Action::Right, Action::M_Right}, {SDLK_KP_6, Action::Right, Action::M_Num6},
     {SDLK_w, Action::Up, Action::M_Up}, {SDLK_KP_8, Action::Up, Action::M_Num8},
     {SDLK_s, Action::Down, Action::M_Down}, {SDLK_KP_2, Action::Down, Action::M_Num2},
-    {SDLK_a, Action::StrafeLeft}, {SDLK_KP_1, Action::StrafeLeft},
-    {SDLK_d, Action::StrafeRight}, {SDLK_KP_3, Action::StrafeRight},
+    {SDLK_a, Action::StrafeLeft, Action::M_Left}, {SDLK_KP_1, Action::StrafeLeft, Action::Count},
+    {SDLK_d, Action::StrafeRight, Action::M_Right}, {SDLK_KP_3, Action::StrafeRight, Action::Count},
     {SDLK_UP, Action::Up, Action::M_Up},
     {SDLK_DOWN, Action::Down, Action::M_Down},
     {SDLK_RETURN, Action::Fire, Action::M_Ok},
@@ -165,6 +165,18 @@ int translate(Action a, Context ctx) {
             default: return 0;
         }
     }
+	else if (ctx == Context::MiniGameplay) {
+        switch (a) {
+			case Action::Left: case Action::AltLeft: case Action::StrafeLeft: return kLeft;
+			case Action::Right: case Action::AltRight: case Action::StrafeRight: return kRight;
+            case Action::Up: return kUp;
+            case Action::Down: return kDown;
+            case Action::Fire: return kFire;
+            case Action::Pause: return kKeyMenuPause;
+            case Action::Back: return kSoftRight;
+            default: return 0;
+        }
+    }
     switch (a) {
         case Action::M_Left: return kLeft;
         case Action::M_Right: return kRight;
@@ -192,12 +204,16 @@ int translate(Action a, Context ctx) {
 std::map<unsigned, int> g_emitted;
 int g_refs[512] = {};
 
-bool Com_InGame() {
+inline bool Com_InGame() {
     return g_context ? g_context() == Context::Gameplay : false;
 }
 
-bool Com_InMenu() {
+inline bool Com_InMenu() {
     return g_context ? g_context() == Context::Menu : true;
+}
+
+inline bool Com_InMiniGame() {
+    return g_context ? g_context() == Context::MiniGameplay : false;
 }
 
 void IN_AddDebugText(const char* text, ...) {
@@ -280,7 +296,7 @@ inline void IN_SetGrabMouse(bool grab)
 
 inline void IN_GrabMouse()
 {
-    IN_SetGrabMouse(Com_InGame());
+    IN_SetGrabMouse(Com_InGame() || Com_InMiniGame());
 }
 
 c3dKeyState_t keyState[KPadSize] = {};
@@ -327,13 +343,13 @@ inline void IN_HandleKey(const SDL_Event *e)
 
     for (int i = 0; i < KPadSize; ++i) {
         unsigned src = kPad[i].source;
-        if (src == e->key.keysym.sym) {
+        if (src == (unsigned)e->key.keysym.sym) {
             down = e->key.type == SDL_KEYDOWN;
             IN_ADD_DEBUG_TEXT("Key %s: %d", down ? "down" : "up", src);
 
             if (down) {
                 repeat = IN_UpdateKeyRepeat(i);
-                press(src, Com_InGame() ? kPad[i].action : kPad[i].menuAction, repeat);
+                press(src, Com_InGame() || Com_InMiniGame() ? kPad[i].action : kPad[i].menuAction, repeat);
             } else {
                 keyState[i].nextRepeatAt = 0;
                 release(src);
@@ -367,7 +383,7 @@ inline void IN_HandleMouse(const SDL_Event *e) {
 
             if (down) {
                 repeat = IN_UpdateKeyRepeat(i);
-                press(src, Com_InGame() ? mPad[i].action : mPad[i].menuAction, repeat);
+                press(src, Com_InGame() || Com_InMiniGame() ? mPad[i].action : mPad[i].menuAction, repeat);
             } else {
                 keyState[i].nextRepeatAt = 0;
                 release(src);
