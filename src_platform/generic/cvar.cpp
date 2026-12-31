@@ -36,6 +36,14 @@ namespace c3d
         {
             return !HasFlag(CVAR_READONLY);
         }
+        void AddFlags(int f)
+        {
+            flags |= f;
+        }
+        void RemoveFlags(int f)
+        {
+            flags &= ~f;
+        }
 
     private:
         std::string name{};
@@ -66,6 +74,7 @@ namespace c3d
         }
         Cvar GetCvar(int i) override;
         std::vector<Cvar> GetCvars(int flags = 0, int excludeFlags = 0) override;
+        void AddFlags(int flags, int searchFlags = 0, int excludeFlags = 0) override;
 
     private:
         CvarInternal * operator[](const char *name);
@@ -111,6 +120,13 @@ std::vector<c3d::Cvar> c3d::CvarSystemLocal::GetCvars(int flags, int excludeFlag
     for (auto &name : names)
         list.push_back({cvars[name]});
     return list;
+}
+
+void c3d::CvarSystemLocal::AddFlags(int flags, int searchFlags, int excludeFlags)
+{
+    auto &&list = GetCvars(searchFlags, excludeFlags);
+    for (auto &cvar : list)
+        cvar.internalCvar->AddFlags(flags);
 }
 
 c3d::CvarInternal * c3d::CvarSystemLocal::operator[](const char *name)

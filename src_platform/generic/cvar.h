@@ -64,6 +64,7 @@ namespace c3d
         virtual int Num() const = 0;
         virtual Cvar GetCvar(int i) = 0;
         virtual std::vector<Cvar> GetCvars(int flags = 0, int excludeFlags = 0) = 0;
+        virtual void AddFlags(int flags, int searchFlags = 0, int excludeFlags = 0) = 0;
     };
 
     extern CvarSystem * cvarSystem;

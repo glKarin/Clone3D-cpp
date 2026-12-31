@@ -1,6 +1,10 @@
 // net_sdl.cpp - Net TCP relay client/host implementation.
 #include "net_sys.h"
 #include "platform_sys.h"
+#include "common.h"
+#ifdef _BUILD_SERVER
+#include "server.h"
+#endif
 
 #include <SDL.h>
 
@@ -8,6 +12,45 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
+
+#if defined(_WIN32) || defined(WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+
+using sock_t = SOCKET;
+typedef int socklen_t;
+typedef int srlen_t;
+typedef char * srptr_t;
+#define SEND_FLAGS 0
+inline void closeSock(sock_t s) { closesocket(s); }
+constexpr sock_t kInvalidSock = INVALID_SOCKET;
+inline int lastNetErr() { return WSAGetLastError(); }
+
+//#pragma comment(lib, "ws2_32.lib")
+#define SOCKET_ISVALID(x) ((x) != INVALID_SOCKET)
+#define OPT_NOT_VALID(x) ((x) == SOCKET_ERROR)
+#else
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netdb.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <netinet/in.h>
+
+inline void closeSock(sock_t s) { close(s); }
+using sock_t = int;
+constexpr sock_t kInvalidSock = -1;
+#define SOCKET_ISVALID(x) ((x) >= 0)
+#define closesocket(x) close(x)
+typedef size_t srlen_t;
+typedef unsigned char * srptr_t;
+#define SEND_FLAGS MSG_NOSIGNAL
+#define OPT_NOT_VALID(x) ((x) < 0)
+inline int lastNetErr() { return errno; }
+#endif
 
 namespace net {
 namespace {
@@ -17,10 +60,13 @@ constexpr size_t kNetMemSize = 256 * 1024;
 
 bool g_netInited = false;
 std::vector<uint8_t> g_netMem;
-int g_sock = -1;
+sock_t g_sock = kInvalidSock;
 State g_state = State::Idle;
 std::string g_serverAddr = "127.0.0.1:7777";
 std::string g_ctrlBuf;
+#ifdef _BUILD_SERVER
+bool g_isServer = false;
+#endif
 
 void loadServerCfg() {
     FILE* f = std::fopen(kServerCfgPath, "r");
@@ -56,7 +102,15 @@ bool parseHostPort(const std::string& hp, std::string& outHost, uint16_t& outPor
     return !outHost.empty();
 }
 
-bool connectRelay(const std::string& cmdLine) {
+#ifdef _BUILD_SERVER
+bool connectRelay(const std::string& cmdLine, bool disconnectFirst)
+#else
+bool connectRelay(const std::string& cmdLine)
+#endif
+{
+#ifdef _BUILD_SERVER
+    if (disconnectFirst)
+#endif
     disconnect();
     if (!init()) {
         g_state = State::Failed;
@@ -70,47 +124,58 @@ bool connectRelay(const std::string& cmdLine) {
         return false;
     }
 
-#if 0
-    SceNetInAddr addr{};
-    if (sceNetInetPton(SCE_NET_AF_INET, host.c_str(), &addr) <= 0) {
-        int rid = sceNetResolverCreate("c3d_dns", nullptr, 0);
-        if (rid < 0) {
+    sockaddr_in sa{};
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(port);
+    if (inet_pton(AF_INET, host.c_str(), &sa.sin_addr) <= 0) {
+        addrinfo hints{};
+        hints.ai_family = AF_INET;
+        hints.ai_socktype = SOCK_STREAM;
+        hints.ai_protocol = IPPROTO_TCP;
+
+        addrinfo* res = nullptr;
+        auto err = getaddrinfo(host.c_str(), nullptr, &hints, &res);
+        if (err != 0 || res == nullptr) {
+            platform::log("getaddrinfo %s failed: error code = %d", host.c_str(), err);
             g_state = State::Failed;
             return false;
         }
-        int rc = sceNetResolverStartNtoa(rid, host.c_str(), &addr, 3000 * 1000, 2, 0);
-        sceNetResolverDestroy(rid);
-        if (rc < 0) {
-            g_state = State::Failed;
-            return false;
-        }
+        sa.sin_addr = reinterpret_cast<sockaddr_in*>(res->ai_addr)->sin_addr;
+        freeaddrinfo(res);
     }
 
-    g_sock = sceNetSocket("c3d_relay", SCE_NET_AF_INET, SCE_NET_SOCK_STREAM, 0);
-    if (g_sock < 0) {
+#if defined(_WIN32) ||  defined(WIN32)
+    g_sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+#else
+    g_sock = socket(AF_INET, SOCK_STREAM, 0);
+#endif
+    if (!SOCKET_ISVALID(g_sock)) {
+        platform::log("Socket create %s:%s failed: error code = %d", host.c_str(), std::to_string(port).c_str(), lastNetErr());
         g_state = State::Failed;
         return false;
     }
 
-    SceNetSockaddrIn sa{};
-    sa.sin_len = sizeof(sa);
-    sa.sin_family = SCE_NET_AF_INET;
-    sa.sin_port = sceNetHtons(port);
-    sa.sin_addr = addr;
-
-    if (sceNetConnect(g_sock, reinterpret_cast<SceNetSockaddr*>(&sa), sizeof(sa)) < 0) {
-        sceNetSocketClose(g_sock);
-        g_sock = -1;
+    auto rc = connect(g_sock, reinterpret_cast<sockaddr*>(&sa), sizeof(sa));
+    if (rc != 0) {
+        platform::log("Socket connect %s:%s failed: error code = %d", host.c_str(), std::to_string(port).c_str(), lastNetErr());
+        closeSock(g_sock);
+        g_sock = kInvalidSock;
         g_state = State::Failed;
         return false;
     }
 
-    int nbio = 1;
-    sceNetSetsockopt(g_sock, SCE_NET_SOL_SOCKET, SCE_NET_SO_NBIO, &nbio, sizeof(nbio));
-    sceNetSend(g_sock, cmdLine.data(), cmdLine.size(), 0);
+#if defined(_WIN32) || defined(WIN32)
+    u_long nbio = 1;
+    ioctlsocket(g_sock, FIONBIO, &nbio);
+#else
+    int flags = fcntl(g_sock, F_GETFL, 0);
+    if (flags >= 0) {
+        fcntl(g_sock, F_SETFL, flags | O_NONBLOCK);
+    }
+#endif
+    send(g_sock, (srptr_t)cmdLine.data(), (srlen_t)cmdLine.size(), 0);
     g_ctrlBuf.clear();
     g_state = State::Connecting;
-#endif
     return true;
 }
 
@@ -120,20 +185,12 @@ bool init() {
     loadServerCfg();
     if (g_netInited) return true;
 
-#if 0
-    sceSysmoduleLoadModule(SCE_SYSMODULE_NET);
-    g_netMem.resize(kNetMemSize);
-    SceNetInitParam initParam{};
-    initParam.memory = g_netMem.data();
-    initParam.size = static_cast<int>(g_netMem.size());
-    initParam.flags = 0;
-
-    int rc = sceNetInit(&initParam);
-    if (rc < 0 && rc != static_cast<int>(SCE_NET_ERROR_EEXIST)) {
-        platform::log("net: sceNetInit failed 0x%08X", rc);
+#if defined(_WIN32) ||  defined(WIN32)
+    WSADATA wsa{};
+    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
+        std::printf("WSAStartup failed\n");
         return false;
     }
-    sceNetCtlInit();
 #endif
     g_netInited = true;
     return true;
@@ -141,10 +198,10 @@ bool init() {
 
 void shutdown() {
     disconnect();
+
     if (g_netInited) {
-#if 0
-        sceNetCtlTerm();
-        sceNetTerm();
+#if defined(_WIN32) ||  defined(WIN32)
+        WSACleanup();
 #endif
         g_netMem.clear();
         g_netInited = false;
@@ -164,7 +221,7 @@ void setServerAddress(const std::string& hostPort) {
 
 bool editServerAddressIme() {
     loadServerCfg();
-#if 0
+#ifdef __vita__
     SceWChar16 initText[64]{};
     SceWChar16 outText[64]{};
     for (size_t i = 0; i < g_serverAddr.size() && i < 63; ++i) {
@@ -212,20 +269,44 @@ bool editServerAddressIme() {
             return true;
         }
     }
-#endif
     return false;
+#else
+    return true;
+#endif
 }
 
 bool startHost(const char* gameId) {
+#ifdef _BUILD_SERVER
+    if (c3d::g_runServer.GetBool())
+    {
+        if (!g_isServer)
+        {
+            if (!Net_StartServer())
+                return false;
+            g_isServer = true;
+        }
+    }
+    bool ok = connectRelay(std::string("HOST ") + gameId + "\n", false);
+    if (!ok && g_isServer)
+    {
+        Net_StopServer();
+        g_isServer = false;
+    }
+    return ok;
+#else
     return connectRelay(std::string("HOST ") + gameId + "\n");
+#endif
 }
 
 bool startJoin(const char* gameId) {
+#ifdef _BUILD_SERVER
+    return connectRelay(std::string("JOIN ") + gameId + "\n", true);
+#else
     return connectRelay(std::string("JOIN ") + gameId + "\n");
+#endif
 }
 
 bool pingServer(int& outMs) {
-#if 0
     outMs = -1;
     if (!init()) return false;
 
@@ -233,53 +314,69 @@ bool pingServer(int& outMs) {
     uint16_t port = 7777;
     if (!parseHostPort(g_serverAddr, host, port)) return false;
 
-    SceNetInAddr addr{};
-    if (sceNetInetPton(SCE_NET_AF_INET, host.c_str(), &addr) <= 0) {
-        int rid = sceNetResolverCreate("c3d_ping_dns", nullptr, 0);
-        if (rid < 0) return false;
-        int rc = sceNetResolverStartNtoa(rid, host.c_str(), &addr, 2000 * 1000, 1, 0);
-        sceNetResolverDestroy(rid);
-        if (rc < 0) return false;
+    addrinfo hints{};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_protocol = IPPROTO_TCP;
+    addrinfo* addr = nullptr;
+
+    auto gerr = getaddrinfo(host.c_str(), nullptr, &hints, &addr);
+    if (gerr != 0 || !addr) {
+        platform::log("getaddrinfo %s failed: error code = %d", host.c_str(), gerr);
+        return false;
     }
 
-    int s = sceNetSocket("c3d_ping", SCE_NET_AF_INET, SCE_NET_SOCK_STREAM, 0);
-    if (s < 0) return false;
+#if defined(_WIN32) ||  defined(WIN32)
+    sock_t s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+#else
+    sock_t s = socket(AF_INET, SOCK_STREAM, 0);
+#endif
+    if (!SOCKET_ISVALID(s))
+    {
+        platform::log("Socket create %s:%s failed: error code = %d", host.c_str(), std::to_string(port).c_str(), lastNetErr());
+        freeaddrinfo(addr);
+        return false;
+    }
 
-    SceNetSockaddrIn sa{};
-    sa.sin_len = sizeof(sa);
-    sa.sin_family = SCE_NET_AF_INET;
-    sa.sin_port = sceNetHtons(port);
-    sa.sin_addr = addr;
+    sockaddr_in* sa = (sockaddr_in *)addr->ai_addr;
+    sa->sin_port = htons(port);
 
-    const uint64_t t0 = sceKernelGetProcessTimeWide();
-    const int rc = sceNetConnect(s, reinterpret_cast<SceNetSockaddr*>(&sa), sizeof(sa));
-    const uint64_t t1 = sceKernelGetProcessTimeWide();
-    sceNetSocketClose(s);
-    if (rc < 0) return false;
+    const uint64_t t0 = SDL_GetPerformanceCounter();
+    const int rc = connect(s, addr->ai_addr, (socklen_t)addr->ai_addrlen);
+    const uint64_t t1 = SDL_GetPerformanceCounter();
+    closeSock(s);
+    if (rc != 0)
+    {
+        platform::log("Socket connect %s:%s failed: error code = %d", host.c_str(), std::to_string(port).c_str(), lastNetErr());
+        return false;
+    }
 
     outMs = static_cast<int>((t1 - t0) / 1000ULL);
     if (outMs < 1) outMs = 1;
-#endif
     return true;
 }
 
 void disconnect() {
-    if (g_sock >= 0) {
-#if 0
-        sceNetSocketClose(g_sock);
-#endif
-        g_sock = -1;
+    if (SOCKET_ISVALID(g_sock)) {
+        closeSock(g_sock);
+        g_sock = kInvalidSock;
     }
     g_ctrlBuf.clear();
     g_state = State::Idle;
+#ifdef _BUILD_SERVER
+    if (g_isServer)
+    {
+        Net_StopServer();
+        g_isServer = false;
+    }
+#endif
 }
 
 State poll() {
-#if 0
     if (g_sock < 0) return g_state;
     if (g_state == State::Connecting || g_state == State::WaitingForPeer) {
         char buf[128];
-        const int n = sceNetRecv(g_sock, buf, sizeof(buf), 0);
+        const int n = recv(g_sock, (srptr_t)buf, (srlen_t)sizeof(buf), 0);
         if (n > 0) {
             g_ctrlBuf.append(buf, static_cast<size_t>(n));
             size_t nl = 0;
@@ -299,24 +396,19 @@ State poll() {
             }
         }
     }
-#endif
     return g_state;
 }
 
 int sendBytes(const uint8_t* data, size_t len) {
-#if 0
     if (g_sock < 0 || g_state != State::Connected || !data || len == 0) return -1;
-    return sceNetSend(g_sock, data, len, 0);
-#endif
-    return 0;
+    int rc = send(g_sock, (const srptr_t)data, (srlen_t)len, SEND_FLAGS);
+    return OPT_NOT_VALID(rc) ? -1 : rc;
 }
 
 int recvBytes(uint8_t* out, size_t maxLen) {
-#if 0
     if (g_sock < 0 || g_state != State::Connected || !out || maxLen == 0) return -1;
-    return sceNetRecv(g_sock, out, maxLen, 0);
-#endif
-    return 0;
+    int rc = recv(g_sock, (srptr_t)out, (srlen_t)maxLen, 0);
+    return OPT_NOT_VALID(rc) ? -1 : rc;
 }
 
 }  // namespace net

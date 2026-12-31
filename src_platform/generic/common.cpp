@@ -1,4 +1,4 @@
-#include "settings.h"
+#include "common.h"
 
 #include <filesystem>
 #include <fstream>
@@ -15,8 +15,12 @@ namespace c3d
 {
 Cvar g_windowWidth("r_windowWidth", "960", CVAR_ARCHIVE | CVAR_INIT);
 Cvar g_windowHeight("r_windowHeight", "544", CVAR_ARCHIVE | CVAR_INIT);
-Cvar g_windowPosX("r_windowPosX", "-1", CVAR_ARCHIVE);
-Cvar g_windowPosY("r_windowPosY", "-1", CVAR_ARCHIVE);
+Cvar g_windowPosX("r_windowPosX", "-1", CVAR_ARCHIVE | CVAR_INIT);
+Cvar g_windowPosY("r_windowPosY", "-1", CVAR_ARCHIVE | CVAR_INIT);
+#ifdef _BUILD_SERVER
+Cvar g_runServer("com_runServer", "0", CVAR_ARCHIVE);
+#endif
+Cvar g_serverPort("si_serverPort", "7777", CVAR_ARCHIVE);
 };
 
 namespace
@@ -133,7 +137,7 @@ void c3d::Com_Init(int argc, char *argv[])
     argh::parser cmdLine;
     cmdLine.parse(argc, argv, argh::parser::PREFER_PARAM_FOR_UNREG_OPTION);
 
-    auto list = cvarSystem->GetCvars(CVAR_INIT, CVAR_READONLY);
+    auto &&list = cvarSystem->GetCvars(0, CVAR_READONLY);
     std::string str;
     for (auto &cvar : list)
     {
@@ -141,6 +145,8 @@ void c3d::Com_Init(int argc, char *argv[])
         if (!str.empty())
             cvar.SetString(str.c_str());
     }
+
+    cvarSystem->AddFlags(CVAR_READONLY, CVAR_INIT, CVAR_READONLY);
 
     platform::log("Window position=%dx%d", g_windowPosX.GetInteger(), g_windowPosY.GetInteger());
     platform::log("Window size=%dx%d", g_windowWidth.GetInteger(), g_windowHeight.GetInteger());

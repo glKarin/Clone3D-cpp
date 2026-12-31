@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 2.8.12...3.5 FATAL_ERROR) # 2.6
 project(Clone3D-cpp C CXX)
 
 option(C3D_BUILD_SERVER "Build Clone3D server" ON)
+option(C3D_CLIENT_ADD_SERVER "Build Clone3D server on client" ON)
 
 set(CMAKE_CXX_STANDARD "17")
 
@@ -42,7 +43,7 @@ set(Sources
     "third_party/cJSON/cJSON.c"
     "src_platform/generic/debugtools.cpp"
     "src_platform/generic/cvar.cpp"
-    "src_platform/generic/settings.cpp"
+    "src_platform/generic/common.cpp"
     "src_platform/generic/json.cpp"
 )
 
@@ -100,6 +101,17 @@ endif()
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_definitions(-D_CHEATS)
+endif()
+
+if(C3D_CLIENT_ADD_SERVER)
+    add_definitions(-D_BUILD_SERVER)
+    set(Sources_SDL ${Sources_SDL}
+            "src_platform/sdl/server.cpp"
+    )
+endif()
+
+if(WIN32)
+    set(Libs ${Libs} ws2_32)
 endif()
 
 set(Includes ${Includes} "src_platform" "src_platform/generic")

@@ -3,6 +3,7 @@
 #include "assets.h"
 #include "jar_unpack.h"
 #include "midi_synth.h"
+#include "ch.h"
 
 #include <SDL.h>
 

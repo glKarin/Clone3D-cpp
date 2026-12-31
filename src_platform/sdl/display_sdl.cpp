@@ -12,7 +12,7 @@
 #include <filesystem>
 
 #include "debugtools.h"
-#include "settings.h"
+#include "common.h"
 
 extern void Image_SavePNG(const char *path, const uint8_t *data, int width, int height);
 extern void Image_SaveTGA(const char *path, const uint8_t *data, int width, int height);

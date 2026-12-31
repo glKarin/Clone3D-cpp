@@ -11,7 +11,7 @@
 #include "engine.h"
 #include "display.h"
 #include "platform_sys.h"
-#include "settings.h"
+#include "common.h"
 
 #include "constants.h"
 
@@ -567,10 +567,13 @@ void poll() {
                     c3d::g_windowPosX.SetInteger(e.window.data1);
                     c3d::g_windowPosY.SetInteger(e.window.data2);
                 }
+#if !defined(_DIII4A)
                 else if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
                 {
                     display::R_Resize(e.window.data1, e.window.data2);
+					display::R_GetWindowSize(&g_windowWidth, &g_windowHeight);
                 }
+#endif
                 break;
 
             case SDL_QUIT:

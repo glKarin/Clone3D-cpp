@@ -251,18 +251,18 @@ void LevelMechanics::updateDoorsProximity() {
             }
         } else if (first.t > 33 && first.t < 38) {
             if (first.t == 34 || first.t == 37) {
-                left = &first;
-                right = &second;
+                left = &first; // 34 / 37
+                right = &second; // 35 / 36
             } else {
-                left = &second;
-                right = &first;
+                left = &second; // 35 / 36
+                right = &first; // 34 / 37
             }
         } else {
             continue;
         }
 
-        const bool isYAxis = (right->t == 34 || right->t == 35);
-        const bool isXAxis = !isYAxis && (right->t > 10);
+        const bool isYAxis = (right->t == 34 || right->t == 35); // left <-> right in Y axis
+        const bool isXAxis = !isYAxis && (right->t > 10); // left <-> right in X axis
         const int32_t cap = (static_cast<size_t>(i) < gWorld.sectorFloorCaps.size())
                                 ? gWorld.sectorFloorCaps[static_cast<size_t>(i)]
                                 : 0;

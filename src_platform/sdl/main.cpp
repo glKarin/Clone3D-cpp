@@ -4,7 +4,7 @@
 #include "input.h"
 #include "net_sys.h"
 #include "platform_sys.h"
-#include "settings.h"
+#include "common.h"
 #include "ch.h"
 
 #include <SDL.h>
@@ -39,7 +39,7 @@ input::Context currentContext() {
 }  // namespace
 
 #ifdef _DIII4A
-#include "../src_diii4a/sys_android.cpp"
+#include "../diii4a/sys_android.cpp"
 #endif
 
 constexpr int TARGET_FPS = 13; // FPS, 77ms tick
