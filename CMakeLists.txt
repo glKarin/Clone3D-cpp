@@ -2,6 +2,16 @@ cmake_minimum_required(VERSION 2.8.12...3.5 FATAL_ERROR) # 2.6
 
 project(Clone3D-cpp C CXX)
 
+option(C3D_BUILD_SERVER "Build Clone3D server" ON)
+
+set(CMAKE_CXX_STANDARD "17")
+
+if(C3D_BUILD_SERVER)
+    if(WIN32 OR LINUX)
+        add_subdirectory(server)
+    endif()
+endif()
+
 if(ANDROID)
 	set(DIII4A True)
 endif()
@@ -87,7 +97,6 @@ else()
     endif()
 endif()
 
-set(CMAKE_CXX_STANDARD "17")
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_definitions(-D_CHEATS)
