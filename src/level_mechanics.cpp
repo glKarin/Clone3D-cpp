@@ -804,7 +804,9 @@ void LevelMechanics::updateCameraAndDeath() {
             updateDeathCamera(*active);
         }
 
+#if 0 //karin: move to CombatWorld::updateWeaponTimers
         updatePlayerBob();
+#endif
         const bool aimActive = updateAutoAimPitch();
         if (!gWorld.autoAimDisabled) //karin: disable auto pitch center
         if (!gWorld.autoPitchCenter || !aimActive) {

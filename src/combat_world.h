@@ -19,6 +19,7 @@ public:
     static void pickupNearbyItems();          // f.z()
     static void updateWeaponTimers();         // f.ab(), f.af(), f.U(), f.Z()
     static void updateLevel9Anomaly();        // f.ac()
+    static void updateWeaponReload(); //karin: update weapon reload position in g::y() of glomo version jar
 
     // Weapon firing & ammo
     static bool consumeAmmo();                // f.w()

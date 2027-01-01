@@ -753,6 +753,26 @@ void CombatWorld::playerFire() {
             CollisionPhysics::jitterAngle(gWorld.camYaw, gWorld.units[0].A));
         addWeaponSpread(gWorld.units[0]);
 
+		//karin: weapon bob when firing
+		gWorld.weaponBobY = static_cast<int8_t>(gWorld.weaponBobY + (-(CollisionPhysics::randomInt(0xF + 1) & 0xF) - 16));
+		if (gWorld.weaponBobY < -40) {
+			gWorld.weaponBobY = static_cast<int8_t>(-40);
+		}
+		if (gWorld.weaponBobY > 40) {
+			gWorld.weaponBobY = static_cast<int8_t>(40);
+		}
+		int n2 = 1;
+		if (gWorld.activeWeapon != 4 && (CollisionPhysics::randomInt(2) & 1) == 0) {
+			n2 = -1;
+		}
+		if ((gWorld.weaponBobX = static_cast<int8_t>(gWorld.weaponBobX + n2 * ((CollisionPhysics::randomInt(0xF + 1) & 0xF) + 16))) < -70) {
+			gWorld.weaponBobX = static_cast<int8_t>(-70);
+		}
+		if (gWorld.weaponBobX > 70) {
+			gWorld.weaponBobX = static_cast<int8_t>(70);
+		}
+		//karin: weapon bob when firing
+
         int32_t params[6]{
             (wId == 4) ? 1 : 0, // 0
             gWorld.units[0].C, // 1
@@ -887,6 +907,23 @@ void CombatWorld::pickupNearbyItems() {
     }
 }
 
+//karin: update weapon reload position in g::y() of glomo version jar
+void CombatWorld::updateWeaponReload() {
+	if (gWorld.weaponFlashFrame > 0) {
+		gWorld.weaponFlashFrame = static_cast<int8_t>(gWorld.weaponFlashFrame - 1);
+		if ((gWorld.weaponDrawShift = static_cast<int8_t>(gWorld.weaponDrawShift + 1)) >= 4) {
+			gWorld.weaponDrawShift = static_cast<int8_t>(4);
+		}
+		if (gWorld.activeWeapon == 1 && !gWorld.weaponPixels[5].empty()) {
+			gWorld.weaponDrawShift = 0;
+		}
+		if (gWorld.activeWeapon == 3 && !gWorld.weaponPixels[7].empty()) {
+			gWorld.weaponDrawShift = 0;
+		}
+	}
+}
+//karin: update weapon reload position in g::y() of glomo version jar
+
 void CombatWorld::updateWeaponTimers() {
     if (gWorld.weaponDrawShift > 0 && gWorld.weaponFlashFrame == 0) {
         if (--gWorld.weaponDrawShift == 4) {
@@ -897,7 +934,12 @@ void CombatWorld::updateWeaponTimers() {
     if (gWorld.weaponFlashFrame > 0) --gWorld.weaponFlashFrame;
     if (gWorld.weaponBobX > 0 && (gWorld.weaponBobX = static_cast<int8_t>(gWorld.weaponBobX - 5)) < 0) gWorld.weaponBobX = 0;
     if (gWorld.weaponBobX < 0 && (gWorld.weaponBobX = static_cast<int8_t>(gWorld.weaponBobX + 5)) > 0) gWorld.weaponBobX = 0;
+	//karin: add weaponBobY
+    if (gWorld.weaponBobY > 0 && (gWorld.weaponBobY = static_cast<int8_t>(gWorld.weaponBobY - 5)) < 0) gWorld.weaponBobY = 0;
+    if (gWorld.weaponBobY < 0 && (gWorld.weaponBobY = static_cast<int8_t>(gWorld.weaponBobY + 5)) > 0) gWorld.weaponBobY = 0;
+	//karin: add weaponBobY
 
+#if 0 //karin: not in glomo version jar, I don't sure
     if (gWorld.isWalking) {
         gWorld.weaponKick = static_cast<int8_t>(gWorld.weaponKick + gWorld.weaponBobDir);
         if (gWorld.weaponKick >= 16 || gWorld.weaponKick <= 0) {
@@ -909,6 +951,27 @@ void CombatWorld::updateWeaponTimers() {
         gWorld.weaponKick = static_cast<int8_t>(gWorld.weaponKick - 4);
         if (gWorld.weaponKick < 0) gWorld.weaponKick = 0;
     }
+#else
+    if (gWorld.isWalking) {
+        gWorld.weaponKick = static_cast<int8_t>(gWorld.weaponKick + gWorld.weaponBobDir);
+        if (gWorld.weaponKick >= 16 || gWorld.weaponKick <= 0) {
+            gWorld.weaponBobDir = static_cast<int8_t>(-gWorld.weaponBobDir);
+            gWorld.weaponKick = static_cast<int8_t>(gWorld.weaponKick + (gWorld.weaponBobDir << 1));
+        }
+        gWorld.isWalking = false;
+    } else {
+        if (gWorld.weaponBobDir < 0) {
+            gWorld.weaponBobDir = static_cast<int8_t>(-gWorld.weaponBobDir);
+        }
+        if (gWorld.weaponKick > 0) {
+            gWorld.weaponKick = static_cast<int8_t>(gWorld.weaponKick - gWorld.weaponBobDir);
+        }
+        if (gWorld.weaponKick < 0) {
+            gWorld.weaponKick = 0;
+        }
+    }
+    gWorld.camPos[2] += (static_cast<int32_t>(gWorld.weaponKick) << 16);
+#endif
     gWorld.weaponBobIdx = static_cast<int16_t>((gWorld.weaponBobIdx + 6) % 360);
     gWorld.dynamicLightOn = false;
 }
@@ -950,6 +1013,7 @@ void CombatWorld::tickWorld() {
     updateEffects();
     updateProjectiles();
     pickupNearbyItems();
+	updateWeaponReload(); //karin: update weapon reload position in g::y() of glomo version jar
     updateWeaponTimers();
     if (gWorld.currentLevel == 9) updateLevel9Anomaly();
 }

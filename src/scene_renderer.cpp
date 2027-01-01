@@ -759,6 +759,7 @@ void SceneRenderer3D::drawFirstPersonWeapon() {
 	if(gWorld.activeDoorTrigger != -1 || gWorld.playerVehicleTicks != 0)
 		return;
 	//karin: don't draw weapon if in turret
+    //if (gWorld.units[0].n != -1) return;
     int32_t w = gWorld.activeWeapon;
     if (w == 0) return;
     int32_t xRatio = kWeaponPos[static_cast<size_t>(w << 1)] + gWorld.weaponBobX;
