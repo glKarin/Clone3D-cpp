@@ -766,4 +766,36 @@ void Game::render(Surface& s) {
     }
 }
 
+//karin: debug text render
+void Game::AddDebugText(const char *text, ...)
+{
+	if(frameCount_ != debugFrame)
+	{
+		debugTexts.clear();
+		debugFrame = frameCount_;
+	}
+    va_list ap;
+    va_start(ap, text);
+	static char buf[1024];
+	vsnprintf(buf, sizeof(buf), text, ap);
+	debugTexts.emplace_back(buf);
+    va_end(ap);
+}
+
+void Game::RenderDebugText(Surface &surface)
+{
+	int i = 0;
+	for(auto &text : debugTexts)
+	{
+		auto tw = font_.asciiWidth(text.c_str());
+        font_.drawAscii(surface, text.c_str(), 0, i++ * font_.lineHeight(), 20);
+	}
+}
+
+Game * Game::Instance()
+{
+	return activeInstance_;
+}
+//karin: debug text render
+
 }  // namespace c3d

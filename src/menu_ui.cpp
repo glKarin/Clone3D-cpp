@@ -10,6 +10,7 @@
 #include "net_sys.h"
 #include "resource_manager.h"
 #include "world_state.h"
+#include "engine.h"
 
 #include <algorithm>
 #include <cstdio>

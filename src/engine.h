@@ -5,6 +5,8 @@
 #include "gfx.h"
 
 #include <cstdint>
+#include <vector>
+#include <string>
 
 namespace c3d {
 
@@ -31,6 +33,12 @@ public:
     bool isMiniGameplay() const; //karin: mini game is running
 
     static bool launchLevel(int32_t levelNum, bool keepInventory, bool restartSame);
+
+//karin: debug text render
+	void AddDebugText(const char *text, ...);
+	void RenderDebugText(Surface &surface);
+	static Game * Instance();
+//karin: debug text render
 
 private:
     void step77msTick();
@@ -75,6 +83,11 @@ private:
 	//karin: move by analog
     int8_t lookX_ = 0;
     int8_t lookY_ = 0;
+
+//karin: debug text render
+	std::vector<std::string> debugTexts;
+	uint64_t debugFrame = 0;
+//karin: debug text render
 };
 
 }  // namespace c3d

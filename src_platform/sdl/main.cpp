@@ -189,6 +189,7 @@ int SDL_main(int argc, char *argv[]) {
 		Sys_SyncState();
 #endif
         game.render(screen);
+        game.RenderDebugText(screen);
         display::present(screen);
         platform::pumpAudio();
 

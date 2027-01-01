@@ -67,6 +67,22 @@ enum c3dUIScreenId_t {
 	UI_TERM_MINIGAME = 30, // Bonus Minigame submenu (v.z)
 };
 
+enum c3dUIAction_t {
+	UA_OPEN_MAINMENU = 0,
+	UA_SELECT_DIFFICULTY = 1,
+	UA_OPEN_OPTION = 2,
+	UA_OPEN_ABOUT = 5,
+	UA_SELECT_LEVEL = 7,
+	UA_CONTINUE_GAME = 9,
+	UA_BACK = 10,
+	UA_EXIT = 11,
+	UA_OPEN_MPGAMEMENU = 21,
+	UA_SERVER_CREATE = 22,
+	UA_CLIENT_CONNECT = 23,
+	UA_PLAY_MINIGAME = 29,
+	UA_END_GAME = 31,
+};
+
 enum c3dWeapon_t {
 	WP_NONE = 0,
 	WP_PISTOL = 1,
