@@ -1907,6 +1907,14 @@ void MenuUI::renderGameHud(Surface& s, const BitmapFont& font) {
         const int32_t aw = font.asciiWidth(ammoBuf);
         font.drawAscii(s, ammoBuf, kScreenW - aw - 2 - 27, 286 + ((34 - font.lineHeight()) >> 1), 20);
     }
+//karin: render player current level score
+	{
+        char scoreBuf[32];
+        std::snprintf(scoreBuf, sizeof(scoreBuf), "%d", gWorld.playerScore);
+        const int32_t aw = font.asciiWidth(scoreBuf);
+        font.drawAscii(s, scoreBuf, kScreenW - aw - 2, 1 + ((34 - font.lineHeight()) >> 1), 20);
+    }
+//karin: render player current level score
 
     s.setClip(0, 0, kScreenW, kScreenH);
 #ifdef __vita__
