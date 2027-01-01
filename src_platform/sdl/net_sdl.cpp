@@ -40,11 +40,10 @@ inline int lastNetErr() { return WSAGetLastError(); }
 #include <unistd.h>
 #include <netinet/in.h>
 
-inline void closeSock(sock_t s) { close(s); }
 using sock_t = int;
+inline void closeSock(sock_t s) { close(s); }
 constexpr sock_t kInvalidSock = -1;
 #define SOCKET_ISVALID(x) ((x) >= 0)
-#define closesocket(x) close(x)
 typedef size_t srlen_t;
 typedef unsigned char * srptr_t;
 #define SEND_FLAGS MSG_NOSIGNAL

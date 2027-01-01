@@ -18,6 +18,7 @@
   constexpr sock_t kInvalidSock = INVALID_SOCKET;
   inline void closeSock(sock_t s) { closesocket(s); }
   inline int lastNetErr() { return WSAGetLastError(); }
+  typedef int socklen_t;
 #else
   #include <arpa/inet.h>
   #include <fcntl.h>
@@ -26,6 +27,7 @@
   #include <sys/select.h>
   #include <sys/socket.h>
   #include <unistd.h>
+  #include <sys/ioctl.h>
   using sock_t = int;
   constexpr sock_t kInvalidSock = -1;
   inline void closeSock(sock_t s) { close(s); }
@@ -66,15 +68,22 @@ namespace {
               }
 
               sockaddr_in local{};
-              int len = sizeof(local);
+              socklen_t len = sizeof(local);
               if (getsockname(recvSock, reinterpret_cast<sockaddr*>(&local), &len) != 0) {
                   return;
               }
 
               recvAddr = local;
 
+#if defined(_WIN32) || defined(WIN32)
               u_long nonBlock = 1;
               ioctlsocket(recvSock, FIONBIO, &nonBlock);
+#else
+			  int flags = fcntl(recvSock, F_GETFL, 0);
+			  if (flags >= 0) {
+				  fcntl(recvSock, F_SETFL, flags | O_NONBLOCK);
+			  }
+#endif
           }
 
           void Send() {
@@ -96,11 +105,11 @@ namespace {
 
           void Shutdown() {
               if (recvSock != kInvalidSock) {
-                  closesocket(recvSock);
+                  closeSock(recvSock);
                   recvSock = kInvalidSock;
               }
               if (sendSock != kInvalidSock) {
-                  closesocket(sendSock);
+                  closeSock(sendSock);
                   sendSock = kInvalidSock;
               }
           }
