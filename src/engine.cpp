@@ -530,7 +530,7 @@ void Game::stepGameplay() {
 
         // Right analog stick controls head look (yaw + pitch) purely
         if (lookX_ != 0) {
-            const int32_t maxRate = 5 + gWorld.moveSpeedIdx;
+            const int32_t maxRate = 5 + (5 << gWorld.moveSpeedIdx); //karin: turn yaw sens, old is 5 + gWorld.moveSpeedIdx;
             int32_t dYaw = (static_cast<int32_t>(lookX_) * maxRate) / 100;
             if (dYaw == 0) dYaw = (lookX_ > 0) ? 1 : -1;
             if (gWorld.activeDoorTrigger == -1) {
@@ -542,11 +542,11 @@ void Game::stepGameplay() {
             }
         }
         if (lookY_ != 0) {
-            const int32_t maxPitchRate = 3 + (gWorld.moveSpeedIdx >> 1);
+            const int32_t maxPitchRate = 5 + (5 << gWorld.moveSpeedIdx); //karin: turn pitch sens, old is 3 + (gWorld.moveSpeedIdx >> 1);
             int32_t dPitch = (static_cast<int32_t>(lookY_) * maxPitchRate) / 100;
             if (dPitch == 0) dPitch = (lookY_ > 0) ? 1 : -1;
-            const int32_t minP = (gWorld.activeDoorTrigger == -1) ? 200 : 210;
-            const int32_t maxP = (gWorld.activeDoorTrigger == -1) ? 340 : 329;
+            const int32_t minP = (gWorld.activeDoorTrigger == -1) ? 180 : 210; //karin: pitch range, old is 200 : 210
+            const int32_t maxP = (gWorld.activeDoorTrigger == -1) ? 360 : 329; //karin: pitch range, old is 320 : 329
             gWorld.camPitch = std::clamp<int32_t>(gWorld.camPitch + dPitch, minP, maxP);
             gWorld.camRoll = gWorld.camPitch;
             gWorld.camPitchVel = 0;

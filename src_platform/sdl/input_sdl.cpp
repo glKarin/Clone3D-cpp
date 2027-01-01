@@ -278,7 +278,8 @@ void release(unsigned source) {
 
 inline int8_t normalizeStick(int d) {
 #if 1
-    return (int8_t)std::clamp<int>(d, INT8_MIN, INT8_MAX);
+    return (int8_t)std::clamp<int>(d * 100 / 127, -INT8_MAX, INT8_MAX);
+    //return (int8_t)std::clamp<int>(d, -INT8_MAX, INT8_MAX);
 #else
     const int sign = (d < 0) ? -1 : 1;
     int mag = int(std::abs(d) * 100.0f / 127.0f);
@@ -554,10 +555,10 @@ void poll() {
                 if (Com_InGame() && g_grabMouse)
                 {
                     IN_ADD_DEBUG_TEXT("Motion: %d %d", e.motion.xrel, e.motion.yrel);
-                    x += e.motion.xrel;
-                    y += e.motion.yrel;
                     // const int rx = (x * c3d::kScreenW) / 1920;
                     // const int ry = (y * c3d::kScreenH) / 1088;
+                    x += e.motion.xrel;
+                    y += e.motion.yrel;
                 }
                 break;
 
