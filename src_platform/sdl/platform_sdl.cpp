@@ -12,6 +12,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <cassert>
 #include <filesystem>
 
 
@@ -67,6 +68,7 @@ void audioThreadEntry(void *userdata, Uint8 *stream, int len) {
     static int bufIdx = 0;
     static int32_t accum[kAudioBlockFrames * 2];
     constexpr int kAudioBlockFrames2 = kAudioBlockFrames * 2;
+    constexpr int kAudioBlockFrames4 = kAudioBlockFrames2 * 2;
 
     if (g_audioRunning.load()) {
         std::memset(accum, 0, sizeof(accum));
@@ -100,8 +102,20 @@ void audioThreadEntry(void *userdata, Uint8 *stream, int len) {
             out[i] = static_cast<int16_t>(std::clamp<int32_t>(accum[i], -32768, 32767));
         }
 
-        memcpy(stream, out, kAudioBlockFrames2);
-        memset(stream + kAudioBlockFrames2, 0, len - kAudioBlockFrames2);
+		if(len == kAudioBlockFrames4)
+		{
+			memcpy(stream, out, kAudioBlockFrames4);
+		}
+		else if(len > kAudioBlockFrames4)
+		{
+			memcpy(stream, out, kAudioBlockFrames4);
+			memset(stream + kAudioBlockFrames4, 0, len - kAudioBlockFrames4);
+		}
+		else
+		{
+			assert(len == kAudioBlockFrames4);
+			//TODO: cycle round
+		}
 
         bufIdx ^= 1;
     }
@@ -175,6 +189,17 @@ bool init() {
     if (g_audioDevice == 0)
     {
         audioLog("audio: init failed");
+        SDL_QuitSubSystem(SDL_INIT_AUDIO);
+        return true;
+    }
+	if(desired.freq != obtained.freq || desired.format != obtained.format || desired.samples != obtained.samples || desired.channels != obtained.channels)
+    {
+        audioLog("SDL audio specific dismatch: acquire: freq=%d, format=%x, samples=%d, channels=%d, obtained: freq=%d, format=%x, samples=%d, channels=%d", 
+				desired.freq, desired.format, desired.samples, desired.channels,
+				obtained.freq, obtained.format, obtained.samples, obtained.channels
+				);
+		SDL_CloseAudioDevice(g_audioDevice);
+		g_audioDevice = 0;
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
         return true;
     }
