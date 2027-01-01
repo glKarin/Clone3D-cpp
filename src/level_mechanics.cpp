@@ -194,10 +194,10 @@ void LevelMechanics::resetLevelState(int32_t levelNum) {
     gWorld.cutsceneBars = 0;
     gWorld.unlockedLevel = gWorld.unlockedLevel > 0 ? gWorld.unlockedLevel : 1;
     gWorld.playerScore = 0;
-#if 1 //karin: disable auto aim if auto pitch center is enabled
-    gWorld.autoAimDisabled = !gWorld.autoPitchCenter;
-#else
+#ifdef __vita__
     gWorld.autoAimDisabled = false;
+#else
+    gWorld.autoAimDisabled = !gWorld.autoPitchCenter; //karin: disable auto aim if auto pitch center is enabled
 #endif
     gWorld.effectCount = 0;
     gWorld.projectileCount = 0;

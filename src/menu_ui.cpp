@@ -371,7 +371,11 @@ void MenuUI::resetSaveDefaults() {
     gWorld.vibraEnabled = true;
     gWorld.unlockedLevel = 0;
     gWorld.hasSavedGame = false;
+#ifdef __vita__
     gWorld.autoPitchCenter = true;
+#else
+    gWorld.autoPitchCenter = false;
+#endif
     gWorld.currentLevel = 1;
     gWorld.moveSpeedIdx = 0;
     gWorld.controlPreset = 0;
@@ -1905,6 +1909,7 @@ void MenuUI::renderGameHud(Surface& s, const BitmapFont& font) {
     }
 
     s.setClip(0, 0, kScreenW, kScreenH);
+#ifdef __vita__
     if (gWorld.autoAimDisabled) {
         s.setColor(0xFFFFFF);
         fillTriangleFlat(s, kHalfW, 34, kHalfW + 5, 39, kHalfW - 5, 39);
@@ -1912,6 +1917,7 @@ void MenuUI::renderGameHud(Surface& s, const BitmapFont& font) {
         fillTriangleFlat(s, 0, 160, 5, 165, 5, 155);
         fillTriangleFlat(s, kScreenW, 160, kScreenW - 5, 165, kScreenW - 5, 155);
     }
+#endif
 
     drawLeftActionButton(s, 1, 290, 27, 27);
     drawRightActionButton(s, kScreenW - 28, 290, 27, 27);
