@@ -86,9 +86,16 @@ private:
 };
 
 int SDL_main(int argc, char *argv[]) {
-#if REDIRECT_STDOUT
+#if REDIRECT_STDOUT || defined(_DIII4A)
+#ifdef _DIII4A
+	if(redirect_output_to_file)
+	{
+#endif
 	setvbuf(stdout, NULL, _IONBF, 0);
 	setvbuf(stderr, NULL, _IONBF, 0);
+#ifdef _DIII4A
+	}
+#endif
 #endif
 
 	ch::Sys_cdApp();

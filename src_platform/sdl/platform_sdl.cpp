@@ -112,7 +112,7 @@ void audioThreadEntry(void *userdata, Uint8 *stream, int len) {
 void log(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-#if REDIRECT_STDOUT
+#if REDIRECT_STDOUT || defined(_DIII4A)
     vprintf(fmt, ap);
     putchar('\n');
 #endif
